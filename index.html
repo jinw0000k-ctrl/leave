@@ -695,15 +695,19 @@ function planSheet(day){
   var h = '<h3>📌 예정 휴가 넣기</h3><div class="hint">앱 달력에 표시돼요. 저장한 뒤 예정된 휴가 목록에서 <b>캘린더 열기</b>로 휴대폰 캘린더에도 넣을 수 있어요.</div>'+
     '<label class="f">종류</label><select id="plType">'+TYPES.map(function(t,i){ return '<option value="'+i+'"'+(t.type==="연차"?' selected':'')+'>'+t.label+'</option>'; }).join("")+'</select>'+
     '<div class="row"><div><label class="f">시작</label><input type="date" id="plS" value="'+day+'"></div><div><label class="f">끝</label><input type="date" id="plE" value="'+day+'"></div></div>'+
+    '<div class="row hide" id="plTime"><div><label class="f">시작 시각</label><select id="plT1"></select></div><div><label class="f">끝 시각</label><select id="plT2"></select></div></div>'+
     '<label class="f">메모</label><input id="plMemo" placeholder="예: 강원도 여행">'+
-
     '<button class="btn" id="plSave">저장</button><button class="btn ghost" id="plCancel">취소</button>';
   openSheet(h);
-  $("plS").onchange = function(){ if ($("plE").value < this.value) $("plE").value = this.value; };
+  $("plS").onchange = function(){ if ($("plE").value < this.value || TYPES[+$("plType").value].type==="시간차") $("plE").value = this.value; };
+  fillTimes($("plT1"),"09:00"); fillTimes($("plT2"),"12:00");
+  $("plType").onchange = function(){ var tc = TYPES[+this.value].type==="시간차"; $("plTime").classList.toggle("hide", !tc); if (tc) $("plE").value = $("plS").value; };
   $("plCancel").onclick = closeSheet;
   $("plSave").onclick = function(){
     var t = TYPES[+$("plType").value], st = $("plS").value, en = $("plE").value < st ? st : $("plE").value;
+    if (t.type==="시간차") { en = st; if ($("plT2").value <= $("plT1").value) { toast("끝 시각을 확인하세요"); return; } }
     var p = { id: uid(), typeIdx: +$("plType").value, label: t.label, start: st, end: en, memo: $("plMemo").value.trim() };
+    if (t.type==="시간차") { p.t1 = $("plT1").value; p.t2 = $("plT2").value; }
     D.plans = D.plans || []; D.plans.push(p); save(); closeSheet();
     selDay = st; var dd = pd(st); calY = dd.getFullYear(); calM = dd.getMonth();
     refresh(); toast("예정 휴가를 넣었어요. 목록에서 캘린더 열기를 누를 수 있어요");
@@ -716,7 +720,7 @@ function renderPlans(){
   if (!ps.length) h += '<div class="hint" style="margin-top:8px">달력에서 날짜를 누르거나 ＋추가로 넣어두면 달력에 표시되고, 휴대폰 캘린더에도 넣을 수 있어요.</div>';
   ps.forEach(function(p){
     var dl = dLeft(p);
-    h += '<div class="plan"><b>'+frange(pd(p.start), pd(p.end))+'</b> '+esc(p.label)+'<span class="dday">'+(dl>0?'D-'+dl:(dl===0?'오늘':'진행 중'))+'</span>'+(p.memo?'<div class="hint">'+esc(p.memo)+'</div>':'')+
+    h += '<div class="plan"><b>'+frange(pd(p.start), pd(p.end))+'</b> '+esc(p.label)+(p.t1 ? ' '+p.t1+'~'+p.t2 : '')+'<span class="dday">'+(dl>0?'D-'+dl:(dl===0?'오늘':'진행 중'))+'</span>'+(p.memo?'<div class="hint">'+esc(p.memo)+'</div>':'')+
       '<div class="acts"><button class="btn sm" data-pw="'+p.id+'">휴가원 쓰기</button><button class="btn sub sm" data-pa="'+p.id+'">📅 캘린더 열기</button><button class="btn sub sm" data-pd="'+p.id+'" style="color:var(--warn)">삭제</button></div></div>';
   });
   $("planCard").innerHTML = h;
@@ -730,15 +734,17 @@ function writeFromPlan(id){
   go("leave"); $("lType").value = p.typeIdx; updateVis();
   $("lStart").value = p.start; $("lEnd").value = p.end;
   autoDays(pd(p.start), pd(p.end), $("lDays"), curType()==="병가");
+  if (p.t1) { $("lT1").value = p.t1; $("lT2").value = p.t2; var hh = (parseInt(p.t2)-parseInt(p.t1)); if (hh>0) $("lHours").value = hh; }
   $("lMemo").value = p.memo || ""; fromPlan = p.id;
   updateLine(); toast("예정 휴가로 채웠어요. 확인 후 보내세요");
 }
+function calTitle(p){ var nm = D.settings.name || ""; return p.t1 ? nm+" 시간차("+p.t1+"~"+p.t2+")" : nm+" 휴가"; }
 // 구글 캘린더 '일정 만들기' 화면 (하루종일, 캘린더는 사용자가 선택)
 function gcalFor(p){
   if (!p) return;
   var z = function(d){ return d.replace(/-/g,""); }, e = pd(p.end); e.setDate(e.getDate()+1);
   var url = "https://calendar.google.com/calendar/render?action=TEMPLATE" +
-    "&text=" + encodeURIComponent("휴가 - "+p.label+(p.memo ? " ("+p.memo+")" : "")) +
+    "&text=" + encodeURIComponent(calTitle(p)) +
     "&dates=" + z(p.start) + "/" + z(ymd(e)) +
     "";
   var a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener";
@@ -749,45 +755,36 @@ function icsFor(p){
   if (!p) return;
   var z = function(d){ return d.replace(/-/g,""); }, e = pd(p.end); e.setDate(e.getDate()+1);
   var now = new Date(), st2 = now.getUTCFullYear()+("0"+(now.getUTCMonth()+1)).slice(-2)+("0"+now.getUTCDate()).slice(-2)+"T"+("0"+now.getUTCHours()).slice(-2)+("0"+now.getUTCMinutes()).slice(-2)+"00Z";
-  var title = "휴가 - "+p.label+(p.memo ? " ("+p.memo+")" : "");
+  var title = calTitle(p);
   var ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//leave-helper//KO","CALSCALE:GREGORIAN","METHOD:PUBLISH","BEGIN:VEVENT",
     "UID:"+p.id+"@leave-helper","DTSTAMP:"+st2,"DTSTART;VALUE=DATE:"+z(p.start),"DTEND;VALUE=DATE:"+z(ymd(e)),
     "SUMMARY:"+title,"TRANSP:TRANSPARENT","END:VEVENT","END:VCALENDAR"].join("\r\n");
   var blob = new Blob([ics], {type:"text/calendar;charset=utf-8"}), url = URL.createObjectURL(blob);
   var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
   var android = /Android/i.test(navigator.userAgent);
-  if (android) {
-    // 안드로이드: 기본 캘린더 앱의 '일정 추가' 화면을 바로 엶 (하루종일)
-    var bt = Date.UTC(+p.start.slice(0,4), +p.start.slice(5,7)-1, +p.start.slice(8,10)), et = Date.UTC(e.getFullYear(), e.getMonth(), e.getDate());
-    var fb = "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(title)+"&dates="+z(p.start)+"/"+z(ymd(e));
-    location.href = "intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.item/event;S.title="+encodeURIComponent(title)+
-      ";B.allDay=true;l.beginTime="+bt+";l.endTime="+et+";S.browser_fallback_url="+encodeURIComponent(fb)+";end";
-    toast("캘린더 앱에서 저장을 누르세요");
-    return;
-  }
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+  function dl(){ var a = document.createElement("a"); a.href = url; a.download = "휴가_"+p.start+".ics"; document.body.appendChild(a); a.click(); a.remove(); }
   if (ios) {
-    // 아이폰: 사파리가 앱이 만든 파일 주소를 막아서, 되는 방법을 고를 수 있게 함
-    var file = new File([ics], "휴가_"+p.start+".ics", {type:"text/calendar"});
-    var t0 = pd(p.start), sec = Math.round((t0.getTime() - new Date(2001,0,1).getTime())/1000);
-    openSheet('<h3>📅 캘린더 열기</h3><div class="hint">'+esc(frange(pd(p.start), pd(p.end)))+' · '+esc(title)+'<br>아래 방법 중 되는 걸 눌러 주세요.</div>'+
-      '<button class="btn" id="i1">① 캘린더 파일 받기</button><div class="hint">받은 뒤 화면 위·아래의 파일을 누르면 캘린더에 추가할 수 있어요.</div>'+
-      (navigator.canShare && navigator.canShare({files:[file]}) ? '<button class="btn sub" id="i2">② 공유 메뉴로 캘린더에 추가</button>' : '')+
-      '<button class="btn sub" id="i3">③ 아이폰 캘린더 앱 열기 (그 날짜로 이동)</button><div class="hint">제목을 복사해 둘게요. 캘린더에서 ＋를 눌러 붙여넣고 하루종일을 켜 주세요.</div>'+
-      '<button class="btn sub" id="i4">④ 구글 캘린더로 열기</button>'+
-      '<button class="btn ghost" id="iC">닫기</button>');
-    $("i1").onclick = function(){ var a = document.createElement("a"); a.href = url; a.download = "휴가_"+p.start+".ics"; document.body.appendChild(a); a.click(); a.remove(); };
-    if ($("i2")) $("i2").onclick = function(){ navigator.share({files:[file], title:title}).catch(function(){}); };
-    $("i3").onclick = function(){ copy(title, function(){}); location.href = "calshow:" + sec; };
-    $("i4").onclick = function(){ gcalFor(p); };
-    $("iC").onclick = closeSheet;
+    // 아이폰: 캘린더 파일을 받으면 기본 캘린더의 '캘린더에 추가' 화면이 열림 (사용자 확인됨)
+    dl(); toast("캘린더를 고르고 '캘린더에 추가'를 누르세요");
     return;
   }
-  var a = document.createElement("a"); a.href = url; a.download = "휴가_"+p.start+".ics"; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(function(){
-    openSheet('<h3>📅 캘린더 열기</h3><div class="hint">내려받은 캘린더 파일을 열어 추가하세요.</div><button class="btn sub" id="icsG">구글 캘린더로 열기</button><button class="btn ghost" id="icsClose">닫기</button>');
-    $("icsG").onclick = function(){ gcalFor(p); };
-    $("icsClose").onclick = closeSheet;
-  }, 400);
+  if (android) {
+    // 갤럭시: 되는 방법 확인 중 — 고를 수 있게 버튼 제공
+    var bt = Date.UTC(+p.start.slice(0,4), +p.start.slice(5,7)-1, +p.start.slice(8,10)), et = Date.UTC(e.getFullYear(), e.getMonth(), e.getDate());
+    var intent = "intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.item/event;S.title="+encodeURIComponent(title)+";B.allDay=true;l.beginTime="+bt+";l.endTime="+et+";end";
+    openSheet('<h3>📅 캘린더 열기</h3><div class="hint">'+esc(frange(pd(p.start), pd(p.end)))+' · '+esc(title)+'<br>아래 방법 중 되는 걸 눌러 주세요.</div>'+
+      '<button class="btn" id="a1">① 기본 캘린더 앱 열기</button>'+
+      '<button class="btn sub" id="a2">② 캘린더 파일 받기</button><div class="hint">받은 뒤 알림창이나 다운로드에서 파일을 누르면 캘린더로 열려요.</div>'+
+      '<button class="btn sub" id="a3">③ 구글 캘린더로 열기</button>'+
+      '<button class="btn ghost" id="aC">닫기</button>');
+    $("a1").onclick = function(){ location.href = intent; };
+    $("a2").onclick = dl;
+    $("a3").onclick = function(){ gcalFor(p); };
+    $("aC").onclick = closeSheet;
+    return;
+  }
+  dl(); toast("내려받은 캘린더 파일을 열어 추가하세요");
 }
 function showRecord(id){
   var r = D.records.filter(function(x){return x.id===id;})[0]; if (!r) return;
