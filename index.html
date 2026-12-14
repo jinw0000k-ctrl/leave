@@ -770,18 +770,8 @@ function icsFor(p){
     return;
   }
   if (android) {
-    // 갤럭시: 되는 방법 확인 중 — 고를 수 있게 버튼 제공
-    var bt = Date.UTC(+p.start.slice(0,4), +p.start.slice(5,7)-1, +p.start.slice(8,10)), et = Date.UTC(e.getFullYear(), e.getMonth(), e.getDate());
-    var intent = "intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.item/event;S.title="+encodeURIComponent(title)+";B.allDay=true;l.beginTime="+bt+";l.endTime="+et+";end";
-    openSheet('<h3>📅 캘린더 열기</h3><div class="hint">'+esc(frange(pd(p.start), pd(p.end)))+' · '+esc(title)+'<br>아래 방법 중 되는 걸 눌러 주세요.</div>'+
-      '<button class="btn" id="a1">① 기본 캘린더 앱 열기</button>'+
-      '<button class="btn sub" id="a2">② 캘린더 파일 받기</button><div class="hint">받은 뒤 알림창이나 다운로드에서 파일을 누르면 캘린더로 열려요.</div>'+
-      '<button class="btn sub" id="a3">③ 구글 캘린더로 열기</button>'+
-      '<button class="btn ghost" id="aC">닫기</button>');
-    $("a1").onclick = function(){ location.href = intent; };
-    $("a2").onclick = dl;
-    $("a3").onclick = function(){ gcalFor(p); };
-    $("aC").onclick = closeSheet;
+    // 갤럭시: 구글 캘린더 '일정 만들기' 화면으로 바로 (사용자 확인됨)
+    gcalFor(p);
     return;
   }
   dl(); toast("내려받은 캘린더 파일을 열어 추가하세요");
