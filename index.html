@@ -61,6 +61,32 @@ nav button.on{color:var(--ac);font-weight:700}
 .kid{display:grid;grid-template-columns:1fr 90px 90px 34px;gap:6px;margin-top:6px}
 .kid input{padding:8px;font-size:15px}.kid button{border:0;background:#fee2e2;color:var(--warn);border-radius:8px}
 .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:20}
+.sw{display:flex;align-items:center;gap:12px;background:#fdf2f2;border-radius:12px;padding:12px;margin-top:12px;cursor:pointer}
+.sw.off{background:#f3f4f6}
+.sw .tx{flex:1;font-size:14px;line-height:1.4}.sw .tx b{display:block;font-size:15px}
+.tg{position:relative;width:52px;height:30px;border-radius:15px;background:#d1d5db;flex:none;transition:background .2s}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s}
+.tg.on{background:#e11d48}.tg.on::after{left:25px}
+.tg .lb{position:absolute;top:7px;font-size:10px;font-weight:700;color:#fff}.tg.on .lb{left:8px}.tg:not(.on) .lb{right:6px;color:#6b7280}
+.chip.ev{background:#fff4e5;color:#b45309;border:0;font-family:inherit;font-weight:700;cursor:pointer}
+.evt{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+.evt th,.evt td{border-bottom:1px solid var(--ln);padding:8px 4px;text-align:left;vertical-align:middle}
+.evt th{color:var(--mu);font-weight:500;font-size:12px}.evt td.d{font-weight:800;color:var(--ac);white-space:nowrap}
+.evt button{border:0;background:#e8eef6;color:var(--ac);border-radius:8px;padding:6px 8px;font-size:12px;font-weight:700;white-space:nowrap}
+.evg td{background:#f8fafc;font-weight:700;font-size:12px;color:var(--mu);padding:6px 4px}
+.steps{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.6}
+.guide h4{margin:16px 0 6px;font-size:15px;color:var(--ac)}
+.guide p,.guide li{font-size:14px;line-height:1.6;margin:2px 0}.guide ul{margin:0;padding-left:18px}
+.warnbox{background:#fff1f2;color:#9f1239;border-radius:10px;padding:10px;font-size:14px;font-weight:600;margin-top:6px}
+.doc{border-radius:10px;padding:10px;font-size:14px;margin-top:8px;background:#eef6ff;color:#0b4a7d;line-height:1.5}
+.lgbig{font-size:34px;font-weight:800;color:var(--ac)}
+.bar{height:10px;background:#e5e7eb;border-radius:6px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--ac)}
+nav button{font-size:11px}
+.myt{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.myt th{color:var(--mu);font-weight:500;font-size:12px;text-align:left;padding:6px 4px;border-bottom:1px solid var(--ln)}
+.myt td{padding:6px 4px;border-bottom:1px solid var(--ln);vertical-align:middle}
+.myt td.dt{white-space:nowrap;font-weight:700}.myt td.ty{white-space:nowrap}
+.myt input{padding:7px 8px;font-size:14px;border-radius:8px}
 .intro{background:#e8f1fb;color:#0b4a7d;border-radius:12px;padding:12px;font-size:14px;margin-bottom:12px;line-height:1.5}
 </style>
 </head>
@@ -84,18 +110,15 @@ nav button.on{color:var(--ac);font-weight:700}
       <div id="wTime" class="row">
         <div><label class="f">시작</label><select id="lT1"></select></div>
         <div><label class="f">끝</label><select id="lT2"></select></div>
-        <div><label class="f">시간</label><input type="number" id="lHours" step="0.5" min="0.5" inputmode="decimal"></div>
+        <div><label class="f">시간</label><input type="number" id="lHours" step="1" min="1" inputmode="numeric"></div>
       </div>
       <div id="wSick"><label class="f">병명</label><input id="lSick" placeholder="예: 근육통"></div>
       <div id="wFam">
-        <label class="f">유급 / 무급</label>
-        <div class="seg" id="lPaidSeg"><button data-v="1" class="on">유급</button><button data-v="0">무급</button></div>
         <label class="f">돌봄 대상</label>
         <select id="lTarget"></select>
         <div class="hint">설정 → 돌봄 대상(자녀)에 등록한 자녀가 나옵니다.</div>
       </div>
-      <div id="wEdu"><label class="f">교육 종류</label>
-        <select id="lEdu"><option>교육연수</option><option>필수교육</option><option>RI종사자교육</option><option>보수교육</option></select></div>
+      <div id="wReason"><label class="f">청가 사유 (경조사)</label><input id="lReason" placeholder="예: 부친 사망, 본인 결혼"><div class="hint">위쪽 <b>💐 경조사 안내</b>에서 고르면 사유와 일수가 자동으로 들어가요.</div></div>
       <div id="wEtc"><label class="f">근태명</label><input id="lEtc" placeholder="예: 경조휴가, 공가"></div>
       <label class="f">메일에 들어갈 줄</label>
       <textarea id="lLine" class="line" rows="2"></textarea>
@@ -109,11 +132,12 @@ nav button.on{color:var(--ac);font-weight:700}
   <!-- 병가원 -->
   <section id="v-sick" class="view hide">
     <div class="card">
-      <h2>병가원</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">병가원</h2><button class="btn sub sm" id="sGuide">📋 병가 안내</button></div>
+      <div style="height:10px"></div>
       <div class="seg" id="sSeg"><button data-v="self" class="on">본인 병가원</button><button data-v="proxy">직원 대리 제출</button></div>
       <div id="wStaff">
         <label class="f">직원</label>
-        <div class="row"><input id="sName" list="staffList" placeholder="이름"><input id="sNo" placeholder="사번" inputmode="numeric"></div>
+        <div class="row"><input id="sName" list="staffList" placeholder="이름"><input id="sNo" placeholder="사번" autocapitalize="characters"></div>
         <datalist id="staffList"></datalist>
         <label class="hint" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="sCc" style="width:auto"> 해당 직원도 참조</label>
       </div>
@@ -121,13 +145,19 @@ nav button.on{color:var(--ac);font-weight:700}
         <div><label class="f">날짜</label><input type="date" id="sStart"></div>
         <div><label class="f">끝나는 날</label><input type="date" id="sEnd"></div>
       </div>
-      <label class="f">일수</label><input type="number" id="sDays" step="0.5" min="0.5" inputmode="decimal">
+      <label class="f">일수 (주말·휴일 포함)</label><input type="number" id="sDays" step="0.5" min="0.5" inputmode="decimal">
+      <div class="doc" id="sDoc"></div>
       <label class="f">병명(사유)</label><input id="sSick" placeholder="예: 근육통">
       <label class="f">메일에 들어갈 줄</label>
       <textarea id="sLine" class="line" rows="2" readonly></textarea>
       <button class="btn" id="sDone">완료 → 메일 미리보기</button>
       <button class="btn ghost" id="sOnly">메일 없이 내역만 저장</button>
     </div>
+  </section>
+
+  <!-- 장기재직 -->
+  <section id="v-long" class="view hide">
+    <div class="card" id="longCard"></div>
   </section>
 
   <!-- 내역 -->
@@ -142,9 +172,13 @@ nav button.on{color:var(--ac);font-weight:700}
   <!-- 설정 -->
   <section id="v-set" class="view hide">
     <div id="setIntro" class="intro hide">처음이시네요! 아래 정보를 입력하고 맨 아래 <b>저장</b>을 눌러주세요. 정보는 이 휴대폰에만 저장되고 어디에도 전송되지 않습니다.</div>
+    <div class="card" style="display:flex;align-items:center;gap:10px">
+      <div style="flex:1"><h2 style="margin:0 0 2px">📅 올해 내 휴가</h2><div class="hint">쓴 휴가를 날짜순으로 보고, 비고(예: 강원도 여행)를 적어둘 수 있어요.</div></div>
+      <button class="btn sm" id="myBtn">보기</button>
+    </div>
     <div class="card">
       <h2>내 정보</h2>
-      <div class="row"><div><label class="f">이름</label><input id="cName"></div><div><label class="f">사번</label><input id="cNo" inputmode="numeric"></div></div>
+      <div class="row"><div><label class="f">이름</label><input id="cName"></div><div><label class="f">사번</label><input id="cNo" autocapitalize="characters"></div></div>
       <label class="f">입사일 (연차 자동 계산)</label><input type="date" id="cHire">
       <div class="hint" id="cHireInfo"></div>
       <label class="f">내 병원 메일 (항상 참조로 들어감)</label><input id="cMyMail" type="email" placeholder="사번@snuh.org">
@@ -154,7 +188,8 @@ nav button.on{color:var(--ac);font-weight:700}
       <h2>받는 사람</h2>
       <div class="row"><div><label class="f">받는 사람 이름</label><input id="cToName"></div><div><label class="f">메일</label><input id="cTo" type="email"></div></div>
       <div class="row"><div><label class="f">참조 이름</label><input id="cCcName"></div><div><label class="f">메일</label><input id="cCc" type="email"></div></div>
-      <div class="hint">여러 명이면 ; 로 구분</div>
+      <div class="row"><div><label class="f">추가 참조 이름</label><input id="cCc2Name" placeholder="예: 홍길동 선생님"></div><div><label class="f">메일</label><input id="cCc2" type="email" placeholder="사번@snuh.org"></div></div>
+      <div class="hint">부서마다 다른 참조 담당자를 한 번 넣어두면 모든 메일에 같이 참조로 들어가요. 여러 명이면 ; 로 구분</div>
     </div>
     <div class="card">
       <h2>연차·특별휴가 (<span id="cYearLbl"></span>년)</h2>
@@ -162,14 +197,23 @@ nav button.on{color:var(--ac);font-weight:700}
       <button class="btn sub sm" id="cCalc" style="margin-top:8px">입사일로 다시 계산</button>
       <div class="row"><div><label class="f">기사용 연차(일)</label><input type="number" id="cPrevA" step="0.5"></div><div><label class="f">기사용 시간차(시간)</label><input type="number" id="cPrevH" step="0.5"></div><div><label class="f">기사용 병가(일)</label><input type="number" id="cPrevS" step="0.5"></div></div>
       <div class="hint">'기사용' = 이 앱을 쓰기 전에 올해 이미 쓴 양</div>
+      <div class="sw" id="cBloodSw" role="switch" tabindex="0">
+        <span style="font-size:26px" id="cBloodIco">🩸</span>
+        <span class="tx" id="cBloodTx"></span>
+        <span class="tg" id="cBloodTg"><span class="lb"></span></span>
+      </div>
       <label class="f">특별휴가 (부여 / 기사용)</label>
       <div class="grid3" id="cSpecial"></div>
       <div class="hint" id="cSpTotal"></div>
+      <label class="f">장기재직휴가 기사용 (한 번만 주는 휴가 · 지금까지 쓴 일수)</label>
+      <input type="number" step="0.5" id="cLongPrev" value="0">
+      <div class="hint" id="cLongInfo"></div>
       <label class="f">연차 1일 = 몇 시간 (시간차 환산)</label><input type="number" id="cHpd" step="0.5">
     </div>
     <div class="card">
       <h2>돌봄 대상 (자녀)</h2>
-      <div class="hint">유급 가족돌봄: 자녀 없음 0일 · 1명 2일 · 2명 이상 3일 (자동)</div>
+      <div class="hint">유급 가족돌봄 = 미성년(또는 장애인) 자녀 수 + 1일 → 자녀 없음 0일 · 1명 2일 · 2명 이상 3일 (자동)</div>
+      <label class="hint" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="cFamPlus" style="width:auto"> 장애인 자녀가 있거나 한부모예요 (연 1일 추가)</label>
       <div id="cKids"></div>
       <button class="btn sub sm" id="cKidAdd" style="margin-top:8px">＋ 자녀 추가</button>
     </div>
@@ -192,6 +236,7 @@ nav button.on{color:var(--ac);font-weight:700}
 <nav>
   <button data-v="leave" class="on"><span class="i">📝</span>휴가원</button>
   <button data-v="sick"><span class="i">🤒</span>병가원</button>
+  <button data-v="long"><span class="i">🏅</span>장기재직</button>
   <button data-v="hist"><span class="i">📋</span>내역</button>
   <button data-v="set"><span class="i">⚙️</span>설정</button>
 </nav>
@@ -203,9 +248,25 @@ nav button.on{color:var(--ac);font-weight:700}
 "use strict";
 var KEY = "leaveHelper.v1";
 var SP = ["교육연수","유급 가족돌봄","필수교육","방사선종사자교육","보수교육","건강검진","헌혈휴가"];
-var SP_SHORT = ["교육연수","가족돌봄","필수교육","방사선종사자","보수교육","건강검진","헌혈"];
+var SP_SHORT = ["교육연수","가족돌봄(유급)","필수교육","방사선종사자","보수교육","건강검진","헌혈"];
 var SP_DEF = [4,3,3,1,1,1,1];
-var TYPES = ["연차","시간차","병가","가족돌봄휴가","교육","건강검진","헌혈휴가","청가","무급특별휴가","기타"];
+var TYPES = [
+  {label:"교육연수", type:"교육", sub:"교육연수"},
+  {label:"가족돌봄휴가(유급)", type:"가족돌봄휴가", paid:true},
+  {label:"필수교육", type:"교육", sub:"필수교육"},
+  {label:"방사선종사자교육", type:"교육", sub:"RI종사자교육"},
+  {label:"보수교육", type:"교육", sub:"보수교육"},
+  {label:"건강검진", type:"건강검진"},
+  {label:"헌혈휴가", type:"헌혈휴가"},
+  {label:"장기재직휴가", type:"장기재직휴가"},
+  {label:"가족돌봄휴가(무급)", type:"가족돌봄휴가", paid:false},
+  {label:"청가", type:"청가"},
+  {label:"무급특별휴가", type:"무급특별휴가"},
+  {label:"기타", type:"기타"},
+  {label:"연차", type:"연차"},
+  {label:"시간차", type:"시간차"},
+  {label:"병가", type:"병가"}
+];
 var WD = "일월화수목금토";
 var $ = function(id){ return document.getElementById(id); };
 var today = new Date();
@@ -222,10 +283,11 @@ function load(){
   var s = D.settings;
   s.children = s.children || []; s.staff = s.staff || []; s.years = s.years || {};
   if (!s.hpd) s.hpd = 8;
+  if (s.blood === undefined) s.blood = true;
 }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(D)); } catch(e){ alert("저장하지 못했습니다. (브라우저의 개인정보 보호 모드에서는 저장이 안 될 수 있어요)"); } }
 function defaults(){
-  var s = { name:"", no:"", hire:"", myMail:"", toName:"", to:"", ccName:"", cc:"", hpd:8, children:[], staff:[], years:{} };
+  var s = { blood:true, name:"", no:"", hire:"", myMail:"", toName:"", to:"", ccName:"", cc:"", hpd:8, children:[], staff:[], years:{} };
   // 공유 링크(#to=...&cc=...)로 받은 기본값
   try {
     var h = new URLSearchParams(location.hash.replace(/^#/, ""));
@@ -255,7 +317,8 @@ function serviceYears(hire, year){
 }
 // 근로기준법 제60조: 15일 + 최초 1년 초과 근속 매 2년마다 1일, 총 25일 한도 (1월 1일 기준 근속)
 function extraLeave(hire, year){ var k = serviceYears(hire, year); return k < 3 ? 0 : Math.min(10, Math.floor((k-1)/2)); }
-function famQuota(){ var k = D.settings.children.length; return k<=0 ? 0 : (k===1 ? 2 : 3); }
+function famCalc(k, plus){ return k<=0 ? 0 : (k===1 ? 2 : 3) + (plus ? 1 : 0); }
+function famQuota(){ return famCalc(D.settings.children.length, D.settings.famPlus); }
 function yc(year){
   var s = D.settings, c = s.years[year];
   if (!c) {
@@ -283,18 +346,20 @@ function spIndex(r){
   }
   return -1;
 }
-function needsProof(r){ return (r.type==="가족돌봄휴가" && r.paid) || r.type==="헌혈휴가"; }
+function needsProof(r){ return (r.type==="가족돌봄휴가" && r.paid) || r.type==="헌혈휴가" || r.type==="청가"; }
 function stats(year){
   var c = yc(year), s = D.settings;
-  var st = { annual:c.prevA, hours:c.prevH, sick:c.prevS, sp:c.prev.slice(), q:c.quota.slice(), proof:0 };
+  var st = { annual:c.prevA, hours:c.prevH, sick:c.prevS, sp:c.prev.slice(), q:c.quota.slice(), proof:0, famUnpaid:0 };
   D.records.forEach(function(r){
     if (pd(r.start).getFullYear() !== year || r.kind === "병가대리") return;
     if (r.type==="연차") st.annual += r.days;
     else if (r.type==="시간차") st.hours += r.hours;
     else if (r.type==="병가") st.sick += r.days;
+    else if (r.type==="가족돌봄휴가" && !r.paid) st.famUnpaid += r.days;
     var i = spIndex(r); if (i>=0) st.sp[i] += r.days;
     if (r.proof) st.proof++;
   });
+  if (s.blood === false) { st.q[6] = 0; st.sp[6] = 0; }
   st.total = c.base + c.extra;
   st.remain = st.total - st.annual - st.hours/s.hpd;
   st.spTotal = st.q.reduce(function(a,b){return a+b;},0);
@@ -311,19 +376,27 @@ function renderSummary(){
   h += '<div class="big"><div class="t">남은 특별휴가</div><div class="v" style="color:'+(left<0?'var(--warn)':'var(--ok)')+'">'+n(left)+'일</div><div class="s">총 '+n(st.spTotal)+'일 · 병가 '+n(st.sick)+'일'+(st.proof?' · <b style="color:var(--or)">증빙 미제출 '+st.proof+'</b>':'')+'</div></div>';
   h += '</div><div class="chips">';
   for (var i=0;i<SP.length;i++){
+    if (i===6 && s.blood===false) continue;
     var l = st.q[i]-st.sp[i];
     h += '<span class="chip'+(l<0?' neg':(l===0?' zero':''))+'">'+SP_SHORT[i]+'<b>'+n(l)+'/'+n(st.q[i])+'</b></span>';
   }
-  h += '</div>';
+  h += '<span class="chip'+(st.famUnpaid?'':' zero')+'" style="background:#f3f4f6">무급돌봄<b>'+n(st.famUnpaid)+'일 사용</b></span>';
+  h += '<button class="chip ev" id="evBtn">💐 경조사 안내</button><button class="chip ev" id="gdBtn" style="background:#e8f1fb;color:var(--ac)">📋 근태 안내</button>';
+  var L = longStats(); if (L.grant) h += '<span class="chip'+(L.left<=0?' zero':'')+'" style="background:#eef6ff">장기재직<b>'+n(L.left)+'/'+n(L.grant)+'</b></span>';
+  h += '</div><div class="hint" style="margin:-6px 2px 10px">특별휴가는 남은 일수/부여 일수 · 무급돌봄은 남은 휴가에서 빼지 않음</div>';
   $("summary").innerHTML = h;
+  $("evBtn").onclick = showEvents;
+  $("gdBtn").onclick = function(){ showGuide(); };
 }
 
 // ───── 휴가원 ─────
 function fillTimes(sel, def){
-  var h = ""; for (var m=7*60;m<=21*60;m+=30){ var t=("0"+Math.floor(m/60)).slice(-2)+":"+("0"+m%60).slice(-2); h+='<option'+(t===def?' selected':'')+'>'+t+'</option>'; }
+  var h = ""; for (var m=7*60;m<=21*60;m+=60){ var t=("0"+Math.floor(m/60)).slice(-2)+":"+("0"+m%60).slice(-2); h+='<option'+(t===def?' selected':'')+'>'+t+'</option>'; }
   sel.innerHTML = h;
 }
-function paid(){ return $("lPaidSeg").querySelector(".on").dataset.v === "1"; }
+function sel(){ return TYPES[+$("lType").value] || TYPES[0]; }
+function paid(){ return !!sel().paid; }
+function eduSub(){ return sel().sub || ""; }
 function fillTargets(){
   var h = D.settings.children.map(function(k){ var t = k.name+", "+k.birth+", "+k.rel; return '<option>'+esc(t)+'</option>'; }).join("");
   $("lTarget").innerHTML = h || '<option value="">(설정에서 자녀를 등록하세요)</option>';
@@ -335,14 +408,21 @@ function famUsedBefore(year){
   return used;
 }
 function nth(used, days){ return days<=1 ? n(Math.ceil(used+days))+"일차" : n(Math.floor(used+1))+"~"+n(Math.ceil(used+days))+"일차"; }
-function curType(){ return $("lType").value; }
+function curType(){ return sel().type; }
 function updateVis(){
   var t = curType(), time = t==="시간차";
   $("wEnd").classList.toggle("hide", time); $("wDays").classList.toggle("hide", time); $("wTime").classList.toggle("hide", !time);
   $("wSick").classList.toggle("hide", t!=="병가"); $("wFam").classList.toggle("hide", t!=="가족돌봄휴가");
-  $("wEdu").classList.toggle("hide", t!=="교육"); $("wEtc").classList.toggle("hide", t!=="기타");
+  $("wEtc").classList.toggle("hide", t!=="기타"); $("wReason").classList.toggle("hide", t!=="청가");
 }
-function autoDays(a,b,el){ var w = weekdays(a,b); if (!w) w = Math.round((b-a)/864e5)+1; el.value = w; }
+function autoDays(a,b,el,cal){ var w = cal ? 0 : weekdays(a,b); if (!w) w = Math.round((b-a)/864e5)+1; el.value = w; }
+// 근태 안내문(2026.01): 병가 기간은 휴일(주말) 포함
+function sickDoc(days){
+  if (days <= 4) return "4일 이하: 부서장 승인 하 사용 가능 · 1차 기관 이상(의원급) 진단서";
+  if (days <= 14) return "5~14일: 2차 기관 이상 진단서 (기간 명시)";
+  if (days <= 60) return "15~60일: 본원 진단서, 또는 2차 기관 이상 진단서 + 본원 해당 진료과 의무장 서명 (본원 = 본원·강남센터·보라매·분당)";
+  return "60일 초과: 병가 범위를 넘습니다. 인사팀(4862)에 휴직 등 절차를 문의하세요";
+}
 function makeLine(){
   var t = curType(), a = pd($("lStart").value), b = t==="시간차" ? a : pd($("lEnd").value);
   var days = parseFloat($("lDays").value)||1, rg = frange(a,b), d = n(days)+"일";
@@ -350,8 +430,9 @@ function makeLine(){
     case "시간차": return "시간차 "+fd(a)+" "+$("lT1").value+"~"+$("lT2").value+" "+n(parseFloat($("lHours").value)||0)+"시간";
     case "병가": return rg+" "+d+" 병가, 병명: "+$("lSick").value.trim();
     case "가족돌봄휴가": return rg+" "+d+" 가족돌봄휴가 "+(paid() ? "유급 "+nth(famUsedBefore(a.getFullYear()), days) : "무급")+", 돌봄 대상 : "+$("lTarget").value;
-    case "교육": return rg+" "+d+" 교육 - "+$("lEdu").value;
+    case "교육": return rg+" "+d+" 교육 - "+eduSub();
     case "기타": return rg+" "+d+" "+$("lEtc").value.trim();
+    case "청가": var rs = $("lReason").value.trim(); return rg+" "+d+" 청가"+(rs ? " ("+rs+")" : "");
     default: return rg+" "+d+" "+t;
   }
 }
@@ -359,9 +440,14 @@ function updateLine(){
   $("lLine").value = makeLine();
   // 남은 일수 표시
   var t = curType(), a = pd($("lStart").value), st = stats(a.getFullYear()), q = $("lQuota");
-  var probe = { type:t, paid:paid(), sub:$("lEdu").value };
+  var probe = { type:t, paid:paid(), sub:eduSub() };
   var i = spIndex(probe);
-  if (t==="연차" || t==="시간차") { q.textContent = "남은 연차 "+daysHours(st.remain, D.settings.hpd); q.style.color = st.remain<=0 ? "var(--warn)" : "var(--ac)"; }
+  if (t==="병가") { q.textContent = "📎 "+sickDoc(parseFloat($("lDays").value)||1)+" (일수는 주말 포함)"; q.style.color = "var(--ac)"; }
+  else if (t==="장기재직휴가") { var L = longStats(); q.textContent = L.grant ? "남은 장기재직휴가 "+n(L.left)+"일 (근속 "+L.years+"년 · "+n(L.grant)+"일 부여)" : "근속 10년 이상부터 쓸 수 있어요 (현재 "+L.years+"년)"; q.style.color = L.grant && L.left>0 ? "var(--ok)" : "var(--warn)"; }
+  else if (t==="시간차") { q.textContent = "남은 연차 "+daysHours(st.remain, D.settings.hpd)+" · 1시간 단위, 시작·종료시각 기재 (당일 제출 가능)"; q.style.color = st.remain<=0 ? "var(--warn)" : "var(--ac)"; }
+  else if (t==="연차") { q.textContent = "남은 연차 "+daysHours(st.remain, D.settings.hpd); q.style.color = st.remain<=0 ? "var(--warn)" : "var(--ac)"; }
+  else if (t==="가족돌봄휴가" && !paid()) { q.textContent = "올해 무급 가족돌봄 "+n(st.famUnpaid)+"일 사용 (남은 휴가에서 빼지 않음)"; q.style.color = "var(--mu)"; }
+  else if (i===6 && D.settings.blood===false) { q.textContent = "헌혈휴가를 꺼두셨어요 (설정에서 켤 수 있어요)"; q.style.color = "var(--mu)"; }
   else if (i>=0) {
     var pend = pending.filter(function(r){return spIndex(r)===i;}).reduce(function(x,r){return x+r.days;},0);
     var l = st.q[i]-st.sp[i]-pend;
@@ -380,9 +466,10 @@ function buildItem(){
   }
   if (t==="기타" && !$("lEtc").value.trim()) { toast("근태명을 입력하세요"); return null; }
   var a = $("lStart").value;
+  if (t==="장기재직휴가" && !longStats().grant) { alert("근속 10년 이상부터 장기재직휴가를 쓸 수 있어요. (설정의 입사일 기준)"); return null; }
   return { id: uid(), kind:"휴가원", type:t, start:a, end: t==="시간차" ? a : ($("lEnd").value||a),
     days: t==="시간차" ? 0 : (parseFloat($("lDays").value)||1), hours: t==="시간차" ? (parseFloat($("lHours").value)||0) : 0,
-    paid: t==="가족돌봄휴가" && paid(), sub: t==="교육" ? $("lEdu").value : "", line: $("lLine").value.trim(),
+    paid: t==="가족돌봄휴가" && paid(), sub: t==="교육" ? eduSub() : (t==="장기재직휴가" ? longStats().tier : ""), line: $("lLine").value.trim(),
     target: s.name, targetNo: s.no };
 }
 function renderItems(){
@@ -398,6 +485,15 @@ function finishLeave(onlyRecord){
     var ad = items.filter(function(r){return spIndex(r)===i;}).reduce(function(x,r){return x+r.days;},0);
     if (ad>0 && st.sp[i]+ad > st.q[i]+0.001) warn.push(SP[i]+": 남은 "+n(st.q[i]-st.sp[i])+"일인데 "+n(ad)+"일 신청");
   }
+  var planned = items.filter(function(r){ return ["연차","교육","건강검진","장기재직휴가"].indexOf(r.type)>=0; });
+  if (planned.length) {
+    var t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate()), first = pd(planned.map(function(r){return r.start;}).sort()[0]);
+    var bd = 0, dd = new Date(t0); while (dd < first) { dd.setDate(dd.getDate()+1); if (dd < first && dd.getDay()!==0 && dd.getDay()!==6) bd++; }
+    if (first >= t0 && bd < 3) warn.push("예정된 휴가(연차·교육·건강검진 등)는 최소 3일 전까지(공휴일 제외) 메일 제출, 사전 결재가 필요해요.");
+    if (first < t0) warn.push("지난 날짜의 휴가예요. 부득이한 사유(병가·청가·가족돌봄) 외에는 사후 변경을 삼가 달라는 안내가 있어요.");
+  }
+  var lg = items.filter(function(r){return r.type==="장기재직휴가";}).reduce(function(x,r){return x+r.days;},0);
+  if (lg>0) { var L = longStats(); if (!L.grant) warn.push("근속 10년 미만이라 장기재직휴가 대상이 아니에요."); else if (lg > L.left+0.001) warn.push("장기재직휴가: 남은 "+n(L.left)+"일인데 "+n(lg)+"일 신청"); }
   if (warn.length && !confirm("확인해 주세요\n\n"+warn.join("\n")+"\n\n그래도 진행할까요?")) return;
   if (onlyRecord) {
     if (!confirm("메일 없이 내역에만 저장합니다.\n\n"+items.map(function(r){return r.line;}).join("\n"))) return;
@@ -409,14 +505,14 @@ function finishLeave(onlyRecord){
     return "안녕하세요 휴가원 제출합니다.\n\n이름 : "+s.name+"\n\n사번 : "+s.no+"\n\n근태명 : "+items.map(function(r){return r.line;}).join("\n           ")+"\n"+
       (proofLater ? "\n증빙서류는 추후 제출하겠습니다.\n" : "")+"\n\n"+s.name+" 드림.";
   };
-  preview({ subject: subj, bodyFn: body, needProof: items.some(needsProof), proofWhat: items.filter(needsProof).map(function(r){return r.type==="헌혈휴가"?"헌혈증":"가족돌봄 증빙";}).filter(uniq).join(", "),
+  preview({ subject: subj, bodyFn: body, needProof: items.some(needsProof), proofWhat: items.filter(needsProof).map(function(r){return r.type==="헌혈휴가"?"헌혈증":(r.type==="청가"?"경조사 증빙":"가족돌봄 증빙");}).filter(uniq).join(", "),
     onSaved: function(subject, text, method, proofLater){ saveRecords(items, subject, text, method, proofLater); } });
 }
 function saveRecords(items, subject, body, method, proofLater){
   var g = uid(), now = stamp();
   items.forEach(function(r){ r.group=g; r.sentAt=now; r.subject=subject; r.body=body; r.method=method; r.proof = !!proofLater && needsProof(r); D.records.push(r); });
   delete D.fresh; save();
-  pending = []; renderItems(); $("lSick").value=""; $("lEtc").value=""; $("sSick").value="";
+  pending = []; renderItems(); $("lSick").value=""; $("lEtc").value=""; $("lReason").value=""; $("sSick").value="";
   refresh(); toast("내역에 저장했습니다");
 }
 
@@ -425,13 +521,16 @@ function addrList(s){ return (s||"").split(/[;,\s]+/).filter(function(x){return 
 function preview(o){
   var s = D.settings;
   var to = addrList(s.to), cc = addrList(s.cc);
+  addrList(s.cc2).forEach(function(a){ if (cc.indexOf(a)<0) cc.push(a); });
   addrList(s.myMail).forEach(function(a){ if (cc.indexOf(a)<0) cc.push(a); });
   (o.extraCc||[]).forEach(function(a){ if (cc.indexOf(a)<0) cc.push(a); });
   if (!to.length) { alert("받는 사람 메일이 없습니다. 설정에서 입력하세요."); go("set"); return; }
   var proofLater = null;
   var h = '<h3>메일 미리보기</h3>'+
     '<div class="kv">받는 사람 <b>'+esc((s.toName?s.toName+" ":"")+to.join(", "))+'</b></div>'+
-    '<div class="kv">참조 <b>'+esc(cc.join(", ")||"(없음)")+'</b></div>';
+    '<div class="kv">참조 <b>'+esc((s.ccName?s.ccName+" ":"")+addrList(s.cc).join(", "))+'</b></div>'+
+    (addrList(s.cc2).length ? '<div class="kv">추가 참조 <b>'+esc((s.cc2Name?s.cc2Name+" ":"")+addrList(s.cc2).join(", "))+'</b></div>' : '')+
+    '<div class="kv">참조(본인) <b>'+esc(addrList(s.myMail).join(", "))+'</b></div>';
   if (o.needProof) h += '<label class="f">증빙서류 ('+esc(o.proofWhat)+')</label><div class="seg" id="pSeg"><button data-v="att">메일 앱에서 첨부할게요</button><button data-v="later">추후 제출</button></div><div class="hint" id="pHint">하나를 선택하세요. 추후 제출이면 "증빙서류는 추후 제출하겠습니다" 문구가 들어갑니다.</div>';
   h += '<label class="f">제목</label><input id="pSubj" value="'+esc(o.subject)+'">'+
     '<label class="f">본문 (고쳐도 됩니다)</label><textarea id="pBody" rows="11"></textarea>'+
@@ -482,7 +581,9 @@ function updateSick(){
   $("wStaff").classList.toggle("hide", !proxy());
   var a = pd($("sStart").value), b = pd($("sEnd").value);
   if (!a || !b) return;
-  $("sLine").value = frange(a,b)+" "+n(parseFloat($("sDays").value)||1)+"일 병가, 병명: "+$("sSick").value.trim();
+  var sd = parseFloat($("sDays").value)||1;
+  $("sLine").value = frange(a,b)+" "+n(sd)+"일 병가, 병명: "+$("sSick").value.trim();
+  $("sDoc").innerHTML = "📎 필요한 서류: "+esc(sickDoc(sd))+(sd>=5 ? "<br>※ 진단서에 병가 기간이 꼭 적혀 있어야 해요" : "");
 }
 function finishSick(onlyRecord){
   var s = D.settings, px = proxy();
@@ -493,9 +594,9 @@ function finishSick(onlyRecord){
   if (onlyRecord) { if (confirm("메일 없이 내역에만 저장합니다.\n\n"+name+" : "+it.line)) saveRecords([it], "", "", "내역만 저장", false); return; }
   if (px) { var st = s.staff.filter(function(x){return x.name===name;})[0]; if (!st) { s.staff.push({name:name,no:no}); save(); fillStaff(); } }
   var subj = (px ? "병가원 대리 제출_" : "병가원 제출_")+frange(pd(it.start), pd(it.end))+"_"+n(it.days)+"일_"+name;
-  var body = (px ? "안녕하세요 병가원 대리 제출합니다.\n\n" : "안녕하세요 병가원 제출합니다.\n\n")+"이름 : "+name+"\n사번 : "+no+"\n근태명 : "+it.line+"\n\n\n"+s.name+" 드림.";
-  preview({ subject: subj, bodyFn: function(){ return body; }, needProof:false, extraCc: (px && $("sCc").checked) ? [no+"@snuh.org"] : [],
-    onSaved: function(subject, text, method){ saveRecords([it], subject, text, method, false); } });
+  var body = function(later){ return (px ? "안녕하세요 병가원 대리 제출합니다.\n\n" : "안녕하세요 병가원 제출합니다.\n\n")+"이름 : "+name+"\n사번 : "+no+"\n근태명 : "+it.line+"\n"+(later ? "\n진단서는 추후 제출하겠습니다.\n" : "")+"\n\n"+s.name+" 드림."; };
+  preview({ subject: subj, bodyFn: body, needProof: it.days >= 5, proofWhat: "진단서 · "+(it.days<=14 ? "2차 기관 이상" : "본원 또는 2차+의무장 서명"), extraCc: (px && $("sCc").checked) ? [no+"@snuh.org"] : [],
+    onSaved: function(subject, text, method, later){ saveRecords([it], subject, text, method, false); } });
 }
 function fillStaff(){ $("staffList").innerHTML = D.settings.staff.map(function(x){ return '<option value="'+esc(x.name)+'">'+esc(x.no)+'</option>'; }).join(""); }
 
@@ -522,38 +623,208 @@ function showRecord(id){
   $("rClose").onclick = closeSheet;
 }
 
+// ───── 올해 내 휴가 ─────
+function typeLabel(r){
+  if (r.type==="교육") return (r.sub||"교육").replace("RI종사자교육","방사선종사자교육");
+  if (r.type==="가족돌봄휴가") return "가족돌봄("+(r.paid?"유급":"무급")+")";
+  if (r.type==="청가") { var m = (r.line||"").match(/청가 \((.*)\)$/); return "청가"+(m ? " · "+m[1] : ""); }
+  return r.type;
+}
+function amount(r){ return r.type==="시간차" ? n(r.hours)+"시간" : n(r.days)+"일"; }
+function showMyYear(){
+  var list = D.records.filter(function(r){ return r.kind!=="병가대리" && pd(r.start).getFullYear()===viewYear; })
+    .sort(function(a,b){ return a.start<b.start ? -1 : a.start>b.start ? 1 : 0; });
+  var h = '<h3>📅 '+viewYear+'년 내 휴가</h3><div class="hint">비고는 적는 즉시 저장돼요. 이 휴대폰에만 남고 메일에는 들어가지 않아요.</div>';
+  if (!list.length) h += '<div class="doc">아직 '+viewYear+'년에 기록된 휴가가 없어요.<br>이 앱을 쓰기 전에 쓴 휴가는 휴가원 화면의 <b>메일 없이 내역만 저장</b>으로 날짜와 함께 넣을 수 있어요.</div>';
+  else {
+    var sum = {}; list.forEach(function(r){ var k = typeLabel(r).split(" · ")[0]; sum[k] = (sum[k]||0) + (r.type==="시간차" ? 0 : r.days); if (r.type==="시간차") sum["시간차(시간)"] = (sum["시간차(시간)"]||0) + r.hours; });
+    h += '<div class="chips" style="margin:8px 0 0">'+Object.keys(sum).filter(function(k){return sum[k];}).map(function(k){ return '<span class="chip" style="background:#f3f6fa">'+esc(k.replace("시간차(시간)","시간차"))+'<b>'+n(sum[k])+(k==="시간차(시간)"?"시간":"일")+'</b></span>'; }).join("")+'</div>';
+    h += '<table class="myt"><tr><th>날짜</th><th>종류</th><th>비고</th></tr>';
+    list.forEach(function(r){
+      var a = pd(r.start), b = pd(r.end||r.start);
+      h += '<tr><td class="dt">'+frange(a,b)+'<div class="hint" style="font-weight:400">'+amount(r)+'</div></td><td class="ty">'+esc(typeLabel(r))+(r.proof?'<div class="hint" style="color:var(--or)">증빙 미제출</div>':'')+'</td><td><input data-id="'+r.id+'" value="'+esc(r.memo||"")+'" placeholder="메모"></td></tr>';
+    });
+    h += '</table>';
+    var prev = yc(viewYear); var pv = prev.prevA + prev.prevH/D.settings.hpd + prev.prev.reduce(function(x,y){return x+y;},0) + prev.prevS;
+    if (pv) h += '<div class="hint" style="margin-top:8px">※ 설정의 \'기사용\'으로 넣은 일수는 날짜가 없어서 이 목록에 나오지 않아요.</div>';
+  }
+  h += '<button class="btn sub" id="myCopy">목록 복사</button><button class="btn ghost" id="myClose">닫기</button>';
+  openSheet(h);
+  [].forEach.call(document.querySelectorAll(".myt input"), function(inp){
+    inp.addEventListener("change", function(){ var r = D.records.filter(function(x){return x.id===inp.dataset.id;})[0]; if (r) { r.memo = inp.value.trim(); save(); toast("비고를 저장했어요"); } });
+  });
+  $("myClose").onclick = closeSheet;
+  $("myCopy").onclick = function(){
+    var txt = viewYear+"년 내 휴가\n" + list.map(function(r){ return frange(pd(r.start), pd(r.end||r.start))+"\t"+typeLabel(r)+"\t"+amount(r)+"\t"+(r.memo||""); }).join("\n");
+    copy(txt, function(){ toast("복사했습니다"); });
+  };
+}
+
+// ───── 장기재직휴가 ─────
+// 10년 이상 20년 미만: 5일, 20년 이상: 7일 (각 구간 한 번만 부여, 매년 아님, 나눠 사용)
+function svcNow(){ var h = D.settings.hire; if (!h) return null; var hd = pd(h), t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  var y = t.getFullYear()-hd.getFullYear(); var an = new Date(hd); an.setFullYear(hd.getFullYear()+y); if (t < an) y--; return { years: Math.max(0,y), hire: hd }; }
+function longStats(){
+  var s = D.settings, sv = svcNow(), o = { years: sv ? sv.years : 0, tier:"", grant:0, used:0, left:0, hasHire: !!sv };
+  if (!sv) return o;
+  if (o.years >= 20) { o.tier = "20년"; o.grant = 7; } else if (o.years >= 10) { o.tier = "10년"; o.grant = 5; }
+  s.long = s.long || {};
+  if (o.tier) {
+    var st = s.long[o.tier] || {};
+    if (st.grant != null && st.grant !== "") o.grant = +st.grant;
+    o.used = (+st.prev||0) + D.records.filter(function(r){ return r.type==="장기재직휴가" && r.kind!=="병가대리" && (r.sub||"")===o.tier; }).reduce(function(x,r){return x+r.days;},0);
+    o.left = o.grant - o.used; o.prev = +st.prev||0;
+  }
+  return o;
+}
+function renderLong(){
+  var s = D.settings, L = longStats(), sv = svcNow(), h = '<h2>🏅 장기재직휴가</h2>';
+  h += '<div class="hint">근속 10년 이상 20년 미만은 <b>5일</b>, 20년 이상은 <b>7일</b>이 <b>한 번</b> 주어져요(매년 아님). 일반 휴가처럼 하루씩 나눠 쓸 수 있어요.</div>';
+  if (!sv) { h += '<div class="warnbox">설정에서 입사일을 먼저 입력해 주세요.</div><button class="btn sub" id="lgSet">설정으로 가기</button>'; $("longCard").innerHTML = h; $("lgSet").onclick = function(){ go("set"); }; return; }
+  var hd = sv.hire, ten = new Date(hd); ten.setFullYear(hd.getFullYear()+10); var tw = new Date(hd); tw.setFullYear(hd.getFullYear()+20);
+  h += '<div class="kv" style="margin-top:10px">입사일 <b>'+ymd(hd)+'</b> · 오늘 기준 근속 <b>'+L.years+'년</b></div>';
+  if (!L.grant) {
+    h += '<div class="doc">아직 대상이 아니에요. <b>'+ymd(ten)+'</b>(근속 10년)부터 5일이 생겨요.</div>';
+  } else {
+    var pct = Math.max(0, Math.min(100, L.used / L.grant * 100));
+    h += '<div style="margin-top:12px" class="t">남은 장기재직휴가 ('+L.tier+' 구간)</div><div class="lgbig">'+n(L.left)+'일 <span style="font-size:16px;color:var(--mu);font-weight:500">/ '+n(L.grant)+'일</span></div>';
+    h += '<div class="bar"><i style="width:'+pct+'%"></i></div><div class="hint">'+n(L.used)+'일 사용</div>';
+    if (L.tier==="10년") h += '<div class="doc">🎯 <b>'+ymd(tw)+'</b>(근속 20년)이 되면 20년 구간 <b>7일</b>이 새로 생겨요.</div>';
+    h += '<button class="btn" id="lgApply">장기재직휴가 신청하기</button>';
+    h += '<label class="f">이 앱을 쓰기 전에 이미 쓴 일수 ('+L.tier+' 구간)</label><div class="row"><input type="number" step="0.5" id="lgPrev" value="'+(L.prev||0)+'"><button class="btn sub sm" id="lgSave">저장</button></div>';
+    h += '<label class="f">부여 일수 (병원 기준이 다르면 고치세요)</label><div class="row"><input type="number" step="0.5" id="lgGrant" value="'+L.grant+'"><span></span></div>';
+    var list = D.records.filter(function(r){ return r.type==="장기재직휴가" && (r.sub||"")===L.tier; }).sort(function(a,b){return a.start<b.start?1:-1;});
+    h += '<label class="f">사용 내역</label><ul class="hist">'+(list.length ? list.map(function(r){ return '<li>'+esc(r.line)+'<div class="m">'+esc(r.method||"")+' · '+esc(r.sentAt||"")+'</div></li>'; }).join("") : '<li class="hint">아직 사용 내역이 없어요.</li>')+'</ul>';
+  }
+  $("longCard").innerHTML = h;
+  if ($("lgApply")) $("lgApply").onclick = function(){ go("leave"); $("lType").value = TYPES.map(function(t){return t.type;}).indexOf("장기재직휴가"); updateVis(); updateLine(); };
+  if ($("lgSave")) $("lgSave").onclick = function(){ s.long = s.long || {}; s.long[L.tier] = { prev: parseFloat($("lgPrev").value)||0, grant: parseFloat($("lgGrant").value)||0 }; save(); renderLong(); renderSummary(); toast("저장했습니다"); };
+}
+
+// ───── 근태 안내 (핵의학과 근태 관련 안내문 2026.01) ─────
+function showGuide(focus){
+  var h = '<div class="guide"><h3>📋 핵의학과 근태 안내</h3><div class="hint">2026년 1월 핵의학과 근태 관련 안내문 기준</div>';
+  h += '<h4>메일 형식</h4><p>제목: 홍길동 10/1(화) 근태명 · 내용: 이름, 사번, 근태명</p>';
+  h += '<h4>예정된 휴가 (연차·교육·건강검진·생휴 등)</h4><div class="warnbox">최소 3일 전까지 메일 제출 (공휴일 제외), 반드시 사전 결재</div><ul><li>부득이한 사유(병가·청가·가족돌봄)를 제외한 <b>사후</b> 변경은 삼가 주세요.</li><li>결재 후 당일 출근해 취소하는 경우가 많아요. 바뀌면 <b>사전</b>에 알려 주세요.</li></ul>';
+  h += '<h4 id="gSick">🤒 병가</h4><ul><li>부서장 승인 하에 4일 이하 병가 사용 가능</li><li>병가 사용 시 <b>병명</b> 기재 필수</li><li>진단서 제출 시 반드시 <b>기간 명시</b></li><li>기간은 <b>휴일(주말) 포함</b>으로 셉니다</li></ul>';
+  h += '<table class="evt"><tr><th>기간</th><th>증빙서류 (진단서)</th></tr><tr><td class="d">4일 이하</td><td>부서장 승인 / 1차 기관 이상, 의원급</td></tr><tr><td class="d">5~14일</td><td>2차 기관 이상</td></tr><tr><td class="d">15~60일</td><td>본원 진단서 또는 2차 기관 이상 진단서 (+본원 해당 진료과 의무장 서명)<div class="hint">본원 = 본원, 강남센터, 보라매, 분당</div></td></tr></table>';
+  h += '<h4>👨‍👩‍👧 가족돌봄휴가</h4><ul><li>유·무급 관계없이 돌봄 대상의 <b>성명, 생년월일, 관계</b> 기재</li><li>자녀양육 유급 1·2일차 / 3일차 구분, 증빙서류 제출</li><li>가족돌봄(질병·사고·노령), 자녀양육(무급): 관계를 입증하는 서류(가족관계증명서 등)만</li></ul>';
+  h += '<p style="margin-top:6px"><b>유급 휴가일수</b> = 미성년(또는 장애인) 자녀 수 + 1일 · 장애인 자녀가 있거나 한부모면 연 1일 추가</p><p><b>유급 증빙(필수)</b> ① 관계 입증 서류(가족관계증명서 등) ② 휴가 필요성 입증 서류(휴원·휴교 통지서 등) ③ 가산 대상(유급 3일) 입증 서류(장애인, 자녀 2명 등)</p><div class="hint">가족관계증명서는 가족감면제도 등록 시 미제출 가능</div>';
+  h += '<h4>⏰ 시간차</h4><ul><li>시작·종료 시간 기재 (예: 14:00-18:00 4시간 ○ / 반차, 2시간 ✕)</li><li>1시간 단위 사용, 30분 단위 불가</li><li>시간차는 당일 제출 가능</li></ul>';
+  h += '<h4>🩸 헌혈공가</h4><p>헌혈증서 첨부</p>';
+  h += '<h4>🎓 외부교육</h4><ul><li>그룹웨어 기안 시 증빙자료 업로드</li><li>수료증은 개별 보관(제출 X), 교육수련팀 요청 시 제출</li></ul>';
+  h += '<h4>🏅 장기재직휴가</h4><p>근속 10년 이상 20년 미만 5일, 20년 이상 7일 (각각 한 번만 부여, 나눠 사용 가능)</p>';
+  h += '</div><button class="btn ghost" id="gdClose">닫기</button>';
+  openSheet(h);
+  $("gdClose").onclick = closeSheet;
+  if (focus) setTimeout(function(){ var el = $(focus); if (el) $("sheet").scrollTop = el.offsetTop - 10; }, 50);
+}
+
+// ───── 경조사 안내 ─────
+var EVENTS = [
+  ["결혼", [["본인 결혼",5,"30만원","축하화환 · 교직원공제회 결혼 축하 선물"],["자녀 결혼",1,"10만원","축하화환"]]],
+  ["출산", [["본인 출산",90,"10만원","다자녀 120일 · 출산 후 45일 확보(다자녀 60일)"],["배우자 출산",10,"10만원","출산 후 90일 이내, 1회 분할 가능"]]],
+  ["사망", [["배우자 사망",5,"100만원","근조화환·장례용품 · 사학연금 사망조위금"],["부모 사망 (본인·배우자)",5,"30만원","근조화환·장례용품 · 사학연금 사망조위금"],["자녀 및 그 배우자 사망",3,"30만원 (배우자 제외)","근조화환·장례용품"],["조부모·외조부모 사망 (본인·배우자)",3,"5만원",""],["형제·자매 사망 (본인·배우자)",1,"5만원",""]]]
+];
+function showEvents(){
+  var h = '<h3>💐 경조사 휴가 안내</h3><div class="hint">직원·직원 가족의 경조사가 있을 때 병원 지원 내용이에요. <b>신청</b>을 누르면 청가 휴가원에 사유와 일수가 자동으로 채워집니다.</div>';
+  h += '<table class="evt"><tr><th>경조사</th><th>휴가</th><th>경조비</th><th></th></tr>';
+  EVENTS.forEach(function(g, gi){
+    h += '<tr class="evg"><td colspan="4">'+g[0]+'</td></tr>';
+    g[1].forEach(function(e, ei){
+      h += '<tr><td>'+esc(e[0])+(e[3] ? '<div class="hint">'+esc(e[3])+'</div>' : '')+'</td><td class="d">'+e[1]+'일</td><td>'+esc(e[2])+'</td><td><button data-g="'+gi+'" data-e="'+ei+'">신청</button></td></tr>';
+    });
+  });
+  h += '</table><div class="hint" style="margin-top:6px">본인 사망 시 경조비 100만원 · 사학연금/교직원공제회 혜택은 가입자에 한해 별도 신청이 필요해요.</div>';
+  h += '<label class="f">신청 절차</label><ol class="steps">'+
+    '<li>부서에서 근태 시스템 등록 + <b>청가휴가원</b> 작성, <b>증빙서류</b> 제출</li>'+
+    '<li>인사팀이 청가휴가원 접수 후 시스템 등록</li>'+
+    '<li>등록된 청가를 근거로 급여계에서 <b>경조비 지급</b></li>'+
+    '<li>화환·장례용품: 그룹웨어 직원복지게시판 &gt; 상시공지사항 43번 신청서 작성 → 노사협력과 팩스(02-745-5156)</li></ol>';
+  h += '<label class="f">문의</label><div class="kv">휴가 — 인사팀 <b>4862</b></div><div class="kv">경조비·사학연금·교직원공제회 — 급여계 <b>2716</b></div><div class="kv">경조화환·장례용품 — 노사협력과 <b>2831, 2832</b></div>';
+  h += '<div class="hint" style="margin-top:8px">병원 안내문 기준이에요. 일수 계산 방식(주말 포함 여부)은 인사팀 기준을 따라 주세요.</div>';
+  h += '<button class="btn ghost" id="evClose">닫기</button>';
+  openSheet(h);
+  $("evClose").onclick = closeSheet;
+  [].forEach.call(document.querySelectorAll(".evt button"), function(b){
+    b.onclick = function(){
+      var e = EVENTS[+b.dataset.g][1][+b.dataset.e];
+      closeSheet(); go("leave");
+      var idx = TYPES.map(function(t){return t.type;}).indexOf("청가");
+      $("lType").value = idx; updateVis();
+      $("lReason").value = e[0].replace(/\s*\(.*\)/, "");
+      var a = pd($("lStart").value), d = new Date(a), left = e[1];
+      if (e[1] <= 30) { while (left > 1) { d.setDate(d.getDate()+1); if (d.getDay()!==0 && d.getDay()!==6) left--; } }
+      else d.setDate(d.getDate()+e[1]-1);
+      $("lEnd").value = ymd(d); $("lDays").value = e[1];
+      updateLine(); toast("청가 "+e[1]+"일로 채웠어요. 시작 날짜를 확인하세요");
+    };
+  });
+}
+
 // ───── 설정 ─────
 function renderSettings(){
   var s = D.settings, c = yc(viewYear);
   $("setIntro").classList.toggle("hide", !D.fresh);
   $("cName").value = s.name; $("cNo").value = s.no; $("cHire").value = s.hire; $("cMyMail").value = s.myMail;
   $("cToName").value = s.toName; $("cTo").value = s.to; $("cCcName").value = s.ccName; $("cCc").value = s.cc;
+  $("cCc2Name").value = s.cc2Name||""; $("cCc2").value = s.cc2||"";
   $("cYearLbl").textContent = viewYear;
   $("cBase").value = c.base; $("cExtra").value = c.extra; $("cPrevA").value = c.prevA; $("cPrevH").value = c.prevH; $("cPrevS").value = c.prevS; $("cHpd").value = s.hpd;
   var h = '<div class="hint">항목</div><div class="hint" style="text-align:right">부여</div><div class="hint" style="text-align:right">기사용</div>';
-  for (var i=0;i<SP.length;i++) h += '<div>'+SP[i]+'</div><input type="number" step="0.5" id="q'+i+'" value="'+c.quota[i]+'"'+(i===1?' disabled':'')+'><input type="number" step="0.5" id="p'+i+'" value="'+c.prev[i]+'">';
+  for (var i=0;i<SP.length;i++) h += '<div class="r'+i+'">'+SP[i]+'</div><input class="r'+i+'" type="number" step="0.5" id="q'+i+'" value="'+c.quota[i]+'"'+(i===1?' disabled':'')+'><input class="r'+i+'" type="number" step="0.5" id="p'+i+'" value="'+c.prev[i]+'">';
   $("cSpecial").innerHTML = h;
-  renderKids(); hireInfo(); spTotal();
+  bloodOn = s.blood !== false;
+  $("cFamPlus").checked = !!s.famPlus;
+  var L0 = longStats(); $("cLongPrev").value = L0.tier ? (L0.prev||0) : 0; longInfo();
+  renderKids(); hireInfo(); paintBlood(); spTotal();
   $("cStaff").value = s.staff.map(function(x){return x.name+" "+x.no;}).join("\n");
+}
+var bloodOn = true;
+function paintBlood(){
+  $("cBloodSw").classList.toggle("off", !bloodOn);
+  $("cBloodSw").setAttribute("aria-checked", bloodOn);
+  $("cBloodTg").classList.toggle("on", bloodOn);
+  $("cBloodTg").firstChild.textContent = bloodOn ? "ON" : "OFF";
+  $("cBloodIco").textContent = bloodOn ? "🩸" : "🫶";
+  $("cBloodTx").innerHTML = bloodOn
+    ? "<b>헌혈휴가 사용 중</b>헌혈하고 하루 쉬어요. 생명을 나누는 멋진 하루!"
+    : "<b>내 피는 소중해요</b>헌혈하지 않을래요. 헌혈휴가는 집계하지 않아요.";
+  [].forEach.call(document.querySelectorAll("#cSpecial .r6"), function(x){ x.classList.toggle("hide", !bloodOn); });
+  spTotal();
+}
+function tierFor(hireStr){ if (!hireStr) return {tier:"",grant:0,years:0}; var hd = pd(hireStr), t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  var y = t.getFullYear()-hd.getFullYear(); var an = new Date(hd); an.setFullYear(hd.getFullYear()+y); if (t < an) y--;
+  return y>=20 ? {tier:"20년",grant:7,years:y} : (y>=10 ? {tier:"10년",grant:5,years:y} : {tier:"",grant:0,years:Math.max(0,y)}); }
+function longInfo(){
+  var T = tierFor($("cHire").value);
+  $("cLongPrev").disabled = !T.tier;
+  $("cLongInfo").textContent = !$("cHire").value ? "입사일을 넣으면 대상 여부를 알려드려요." :
+    (T.tier ? "오늘 기준 근속 "+T.years+"년 → "+T.tier+" 구간 "+T.grant+"일 (한 번만 부여, 나눠 사용)" : "근속 "+T.years+"년 · 10년부터 대상이에요.");
 }
 function kidRow(k){ return '<div class="kid"><input placeholder="이름" value="'+esc(k.name||"")+'"><input placeholder="생년월일6" inputmode="numeric" value="'+esc(k.birth||"")+'"><input placeholder="첫째자녀" value="'+esc(k.rel||"")+'"><button>✕</button></div>'; }
 function renderKids(){ $("cKids").innerHTML = D.settings.children.map(kidRow).join(""); }
 function readKids(){ return [].map.call($("cKids").children, function(r){ var i = r.querySelectorAll("input"); return { name:i[0].value.trim(), birth:i[1].value.trim(), rel:i[2].value.trim() }; }).filter(function(k){return k.name;}); }
-function updateFamUI(){ var k = readKids().length, q = k<=0?0:(k===1?2:3); if ($("q1")) $("q1").value = q; spTotal(); }
+function updateFamUI(){ var q = famCalc(readKids().length, $("cFamPlus").checked); if ($("q1")) $("q1").value = q; spTotal(); }
 function hireInfo(){
   var v = $("cHire").value;
   if (!v) { $("cHireInfo").textContent = "입사일을 넣으면 기본 15일 + 근속 2년마다 1일(최대 25일)로 계산합니다."; return; }
   var k = serviceYears(pd(v), viewYear);
   $("cHireInfo").textContent = viewYear+"년 1월 1일 기준 근속 "+k+"년 → 연차 "+(15+extraLeave(pd(v), viewYear))+"일"+(k<1?" (1년 미만은 직접 입력)":"");
 }
-function spTotal(){ var t=0; for (var i=0;i<SP.length;i++) t += parseFloat(($("q"+i)||{}).value)||0; $("cSpTotal").textContent = "특별휴가 합계 "+n(t)+"일 · 연차 "+n((parseFloat($("cBase").value)||0)+(parseFloat($("cExtra").value)||0))+"일"; }
+function spTotal(){ var t=0; for (var i=0;i<SP.length;i++){ if (i===6 && !bloodOn) continue; t += parseFloat(($("q"+i)||{}).value)||0; } $("cSpTotal").textContent = "특별휴가 합계 "+n(t)+"일 · 연차 "+n((parseFloat($("cBase").value)||0)+(parseFloat($("cExtra").value)||0))+"일"; }
 function saveSettings(){
   var s = D.settings;
   s.name = $("cName").value.trim(); s.no = $("cNo").value.trim();
   if (!s.name || !s.no) { alert("이름과 사번은 꼭 입력해 주세요."); return; }
   s.hire = $("cHire").value; s.myMail = $("cMyMail").value.trim() || (s.no+"@snuh.org");
   s.toName = $("cToName").value.trim(); s.to = $("cTo").value.trim(); s.ccName = $("cCcName").value.trim(); s.cc = $("cCc").value.trim();
+  s.cc2Name = $("cCc2Name").value.trim(); s.cc2 = $("cCc2").value.trim();
   s.hpd = parseFloat($("cHpd").value)||8;
+  s.blood = bloodOn;
+  s.famPlus = $("cFamPlus").checked;
+  var T = tierFor(s.hire);
+  if (T.tier) { s.long = s.long || {}; var o = s.long[T.tier] || {}; o.prev = parseFloat($("cLongPrev").value)||0; s.long[T.tier] = o; }
   s.children = readKids();
   s.staff = $("cStaff").value.split(/\n/).map(function(l){ var p = l.trim().split(/\s+/); return p[0] ? {name:p[0], no:p[1]||""} : null; }).filter(Boolean);
   var c = yc(viewYear);
@@ -585,6 +856,7 @@ function go(v){
   $("summary").classList.toggle("hide", v==="set");
   if (v==="set") renderSettings();
   if (v==="hist") renderHist();
+  if (v==="long") renderLong();
   window.scrollTo(0,0);
 }
 function refresh(){ renderSummary(); renderHist(); updateLine(); updateSick(); }
@@ -597,7 +869,7 @@ function fillYears(){
 
 // ───── 시작 ─────
 load();
-$("lType").innerHTML = TYPES.map(function(t){ return '<option>'+t+'</option>'; }).join("");
+$("lType").innerHTML = TYPES.map(function(t,i){ return '<option value="'+i+'">'+t.label+'</option>'; }).join("");
 fillTimes($("lT1"),"09:00"); fillTimes($("lT2"),"12:00");
 var t0 = ymd(today);
 $("lStart").value = $("lEnd").value = $("sStart").value = $("sEnd").value = t0;
@@ -608,13 +880,12 @@ $("yearSel").onchange = function(){ viewYear = +this.value; refresh(); if (!$("v
 document.querySelector("nav").addEventListener("click", function(e){ var b = e.target.closest("button"); if (b) go(b.dataset.v); });
 $("modal").addEventListener("click", function(e){ if (e.target === this) closeSheet(); });
 
-$("lType").onchange = function(){ updateVis(); if (curType()==="시간차") $("lEnd").value = $("lStart").value; updateLine(); };
-$("lStart").onchange = function(){ if (!$("lEnd").value || $("lEnd").value < this.value || curType()==="시간차") $("lEnd").value = this.value; autoDays(pd(this.value), pd($("lEnd").value), $("lDays")); updateLine(); };
-$("lEnd").onchange = function(){ if (this.value < $("lStart").value) this.value = $("lStart").value; autoDays(pd($("lStart").value), pd(this.value), $("lDays")); updateLine(); };
-["lDays","lHours","lSick","lEtc","lTarget","lEdu"].forEach(function(id){ $(id).addEventListener("input", updateLine); $(id).addEventListener("change", updateLine); });
+$("lType").onchange = function(){ updateVis(); if (curType()==="시간차") $("lEnd").value = $("lStart").value; else autoDays(pd($("lStart").value), pd($("lEnd").value), $("lDays"), curType()==="병가"); updateLine(); };
+$("lStart").onchange = function(){ if (!$("lEnd").value || $("lEnd").value < this.value || curType()==="시간차") $("lEnd").value = this.value; autoDays(pd(this.value), pd($("lEnd").value), $("lDays"), curType()==="병가"); updateLine(); };
+$("lEnd").onchange = function(){ if (this.value < $("lStart").value) this.value = $("lStart").value; autoDays(pd($("lStart").value), pd(this.value), $("lDays"), curType()==="병가"); updateLine(); };
+["lDays","lHours","lSick","lEtc","lTarget","lReason"].forEach(function(id){ $(id).addEventListener("input", updateLine); $(id).addEventListener("change", updateLine); });
 function hrs(){ var a=$("lT1").value.split(":"), b=$("lT2").value.split(":"); var h=(+b[0]*60+ +b[1]-(+a[0]*60+ +a[1]))/60; if (h>0) $("lHours").value = h; updateLine(); }
 $("lT1").onchange = hrs; $("lT2").onchange = hrs;
-$("lPaidSeg").addEventListener("click", function(e){ var b=e.target.closest("button"); if(!b) return; [].forEach.call(this.children,function(x){x.classList.toggle("on",x===b);}); updateLine(); });
 $("lAdd").onclick = function(){ var it = buildItem(); if (!it) return; pending.push(it); renderItems(); $("lSick").value=""; $("lEtc").value=""; updateLine(); toast("목록에 담았습니다. 다음 건을 입력하세요"); };
 $("lItems").addEventListener("click", function(e){ var b=e.target.closest("button"); if(!b) return; pending.splice(+b.dataset.i,1); renderItems(); updateLine(); });
 $("lDone").onclick = function(){ finishLeave(false); };
@@ -622,16 +893,18 @@ $("lOnly").onclick = function(){ finishLeave(true); };
 
 $("sSeg").addEventListener("click", function(e){ var b=e.target.closest("button"); if(!b) return; [].forEach.call(this.children,function(x){x.classList.toggle("on",x===b);}); updateSick(); });
 $("sName").addEventListener("input", function(){ var st = D.settings.staff.filter(function(x){return x.name===$("sName").value.trim();})[0]; if (st) $("sNo").value = st.no; updateSick(); });
-$("sStart").onchange = function(){ if ($("sEnd").value < this.value) $("sEnd").value = this.value; autoDays(pd(this.value), pd($("sEnd").value), $("sDays")); updateSick(); };
-$("sEnd").onchange = function(){ if (this.value < $("sStart").value) this.value = $("sStart").value; autoDays(pd($("sStart").value), pd(this.value), $("sDays")); updateSick(); };
+$("sStart").onchange = function(){ if ($("sEnd").value < this.value) $("sEnd").value = this.value; autoDays(pd(this.value), pd($("sEnd").value), $("sDays"), true); updateSick(); };
+$("sEnd").onchange = function(){ if (this.value < $("sStart").value) this.value = $("sStart").value; autoDays(pd($("sStart").value), pd(this.value), $("sDays"), true); updateSick(); };
 ["sDays","sSick","sNo"].forEach(function(id){ $(id).addEventListener("input", updateSick); });
 $("sDone").onclick = function(){ finishSick(false); };
+$("sGuide").onclick = function(){ showGuide("gSick"); };
 $("sOnly").onclick = function(){ finishSick(true); };
 
 $("hProxy").onchange = renderHist;
 $("hList").addEventListener("click", function(e){ var li = e.target.closest("li[data-id]"); if (li) showRecord(li.dataset.id); });
 
 $("cNo").addEventListener("input", function(){ var m = $("cMyMail"); if (!m.value || /@snuh\.org$/.test(m.value)) m.value = this.value.trim() ? this.value.trim()+"@snuh.org" : ""; });
+$("cHire").addEventListener("change", longInfo);
 $("cHire").addEventListener("change", function(){ if (this.value) { $("cBase").value = 15; $("cExtra").value = extraLeave(pd(this.value), viewYear); } hireInfo(); spTotal(); });
 $("cCalc").onclick = function(){ if (!$("cHire").value) { toast("입사일을 먼저 입력하세요"); return; } $("cBase").value = 15; $("cExtra").value = extraLeave(pd($("cHire").value), viewYear); spTotal(); toast("다시 계산했습니다"); };
 $("cBase").oninput = spTotal; $("cExtra").oninput = spTotal;
@@ -639,7 +912,12 @@ $("cSpecial").addEventListener("input", spTotal);
 $("cKidAdd").onclick = function(){ $("cKids").insertAdjacentHTML("beforeend", kidRow({})); updateFamUI(); };
 $("cKids").addEventListener("click", function(e){ if (e.target.tagName==="BUTTON") { e.target.parentNode.remove(); updateFamUI(); } });
 $("cKids").addEventListener("input", updateFamUI);
+$("cFamPlus").onchange = updateFamUI;
 $("cSave").onclick = saveSettings;
+$("myBtn").onclick = showMyYear;
+function flipBlood(){ bloodOn = !bloodOn; paintBlood(); }
+$("cBloodSw").onclick = flipBlood;
+$("cBloodSw").onkeydown = function(e){ if (e.key===" "||e.key==="Enter"){ e.preventDefault(); flipBlood(); } };
 
 $("bExport").onclick = function(){
   var blob = new Blob([JSON.stringify(D, null, 1)], {type:"application/json"});
