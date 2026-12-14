@@ -179,10 +179,6 @@ nav button{font-size:11px}
     </div>
   </section>
 
-  <!-- 장기재직 -->
-  <section id="v-long" class="view hide">
-    <div class="card" id="longCard"></div>
-  </section>
 
   <!-- 내역 -->
   <section id="v-hist" class="view hide">
@@ -271,7 +267,6 @@ nav button{font-size:11px}
 <nav>
   <button data-v="leave" class="on"><span class="i">📝</span>휴가원</button>
   <button data-v="sick"><span class="i">🤒</span>병가원</button>
-  <button data-v="long"><span class="i">🏅</span>장기재직</button>
   <button data-v="hist"><span class="i">📋</span>내역</button>
   <button data-v="set"><span class="i">⚙️</span>설정</button>
 </nav>
@@ -296,7 +291,6 @@ var TYPES = [
   {label:"장기재직휴가", type:"장기재직휴가"},
   {label:"가족돌봄휴가(무급)", type:"가족돌봄휴가", paid:false},
   {label:"청가", type:"청가"},
-  {label:"무급특별휴가", type:"무급특별휴가"},
   {label:"기타", type:"기타"},
   {label:"연차", type:"연차"},
   {label:"시간차", type:"시간차"},
@@ -418,11 +412,12 @@ function renderSummary(){
   }
   h += '<span class="chip'+(st.famUnpaid?'':' zero')+'" style="background:#f3f4f6">무급돌봄<b>'+n(st.famUnpaid)+'일 사용</b></span>';
   h += '<button class="chip ev" id="evBtn">💐 경조사 안내</button><button class="chip ev" id="gdBtn" style="background:#e8f1fb;color:var(--ac)">📋 근태 안내</button>';
-  var L = longStats(); if (L.grant) h += '<span class="chip'+(L.left<=0?' zero':'')+'" style="background:#eef6ff">장기재직<b>'+n(L.left)+'/'+n(L.grant)+'</b></span>';
+  var L = longStats(); h += '<button class="chip ev" id="lgBtn" style="background:#eef6ff;color:var(--ac)">🏅 장기재직'+(L.grant ? ' <b>'+n(L.left)+'/'+n(L.grant)+'</b>' : '')+'</button>';
   h += '</div><div class="hint" style="margin:-6px 2px 10px">특별휴가는 남은 일수/부여 일수 · 무급돌봄은 남은 휴가에서 빼지 않음</div>';
   $("summary").innerHTML = h;
   $("evBtn").onclick = showEvents;
   $("gdBtn").onclick = function(){ showGuide(); };
+  $("lgBtn").onclick = showLong;
 }
 
 // ───── 휴가원 ─────
@@ -471,6 +466,7 @@ function makeLine(){
     case "교육": return rg+" "+d+" 교육 - "+eduSub();
     case "기타": return rg+" "+d+" "+$("lEtc").value.trim();
     case "청가": var rs = $("lReason").value.trim(); return rg+" "+d+" 청가"+(rs ? " ("+rs+")" : "");
+    case "장기재직휴가": var LT = longStats(); return rg+" "+d+" 장기재직휴가"+(LT.tier ? "("+longTierText(LT.tier)+")" : "");
     default: return rg+" "+d+" "+t;
   }
 }
@@ -685,27 +681,64 @@ function renderCal(){
   if (!dr.length && !dp.length) b += '<div class="hint">이 날은 휴가 기록이 없어요.</div>';
   dr.forEach(function(r){ b += '<div class="hrow"><div class="dt" style="font-size:13px"><span style="color:'+colorOf(r)+'">●</span> '+esc(r.kind==="병가대리" ? r.target+" 병가(대리)" : typeLabel(r))+'</div><div class="ty">'+esc(r.line)+'</div>'+(r.kind!=="병가대리" ? '<div class="mm">'+memoInput(r)+'</div>' : '')+'</div>'; });
   dp.forEach(function(p){ b += '<div class="hrow"><div class="dt" style="font-size:13px;color:#c2410c">예정</div><div class="ty">'+esc(p.label)+(p.memo?' · '+esc(p.memo):'')+'</div></div>'; });
-  b += '<button class="btn sub" id="addPlan">＋ 이 날 예정 휴가 넣기</button></div>';
+  b += '<button class="btn sub" id="addPlan">'+(selDay <= ymd(today) ? '＋ 이 날 쓴 휴가 기록하기' : '＋ 이 날 예정 휴가 넣기')+'</button></div>';
   $("dayBox").innerHTML = b;
   $("addPlan").onclick = function(){ planSheet(selDay); };
 }
 
 // ───── 예정 휴가 ─────
 function planSheet(day){
-  var h = '<h3>📌 예정 휴가 넣기</h3><div class="hint">앱 달력에 표시돼요. 저장한 뒤 예정된 휴가 목록에서 <b>캘린더 열기</b>로 휴대폰 캘린더에도 넣을 수 있어요.</div>'+
+  var h = '<h3 id="plTitle">📌 예정 휴가 넣기</h3><div class="hint" id="plHint"></div>'+
     '<label class="f">종류</label><select id="plType">'+TYPES.map(function(t,i){ return '<option value="'+i+'"'+(t.type==="연차"?' selected':'')+'>'+t.label+'</option>'; }).join("")+'</select>'+
     '<div class="row"><div><label class="f">시작</label><input type="date" id="plS" value="'+day+'"></div><div><label class="f">끝</label><input type="date" id="plE" value="'+day+'"></div></div>'+
+    '<div id="plDaysW"><label class="f">일수 (자동 계산, 수정 가능)</label><input type="number" id="plDays" step="0.5" min="0.5" inputmode="decimal" value="1"></div>'+
     '<div class="row hide" id="plTime"><div><label class="f">시작 시각</label><select id="plT1"></select></div><div><label class="f">끝 시각</label><select id="plT2"></select></div></div>'+
     '<label class="f">메모</label><input id="plMemo" placeholder="예: 강원도 여행">'+
     '<button class="btn" id="plSave">저장</button><button class="btn ghost" id="plCancel">취소</button>';
   openSheet(h);
-  $("plS").onchange = function(){ if ($("plE").value < this.value || TYPES[+$("plType").value].type==="시간차") $("plE").value = this.value; };
   fillTimes($("plT1"),"09:00"); fillTimes($("plT2"),"12:00");
-  $("plType").onchange = function(){ var tc = TYPES[+this.value].type==="시간차"; $("plTime").classList.toggle("hide", !tc); if (tc) $("plE").value = $("plS").value; };
+  function T(){ return TYPES[+$("plType").value]; }
+  function past(){ return $("plS").value <= ymd(today); }
+  function upd(){
+    var tc = T().type==="시간차";
+    $("plTime").classList.toggle("hide", !tc); $("plDaysW").classList.toggle("hide", tc);
+    if (tc || $("plE").value < $("plS").value) $("plE").value = $("plS").value;
+    autoDays(pd($("plS").value), pd($("plE").value), $("plDays"), T().type==="병가");
+    var ps = past();
+    $("plTitle").textContent = ps ? "📝 지난 휴가 기록하기" : "📌 예정 휴가 넣기";
+    $("plHint").innerHTML = ps ? "오늘이나 지난 날짜라서 <b>올해 휴가 목록</b>에 바로 들어가고, 남은 연차·특별휴가에서도 빠져요. (메일은 보내지 않아요)" : "앱 달력에 예정으로 표시돼요. 저장한 뒤 예정된 휴가 목록에서 <b>캘린더 열기</b>로 휴대폰 캘린더에도 넣을 수 있어요.";
+    $("plSave").textContent = ps ? "내역에 저장" : "저장";
+  }
+  $("plS").onchange = upd; $("plType").onchange = upd;
+  $("plE").onchange = function(){ if (this.value < $("plS").value) this.value = $("plS").value; autoDays(pd($("plS").value), pd(this.value), $("plDays"), T().type==="병가"); };
+  upd();
   $("plCancel").onclick = closeSheet;
   $("plSave").onclick = function(){
-    var t = TYPES[+$("plType").value], st = $("plS").value, en = $("plE").value < st ? st : $("plE").value;
+    var t = T(), st = $("plS").value, en = $("plE").value < st ? st : $("plE").value;
     if (t.type==="시간차") { en = st; if ($("plT2").value <= $("plT1").value) { toast("끝 시각을 확인하세요"); return; } }
+    if (past()) {
+      // 지난 휴가 → 바로 사용 내역으로
+      if (t.type==="가족돌봄휴가" && t.paid && yc(pd(st).getFullYear()).quota[1] <= 0) { alert("등록된 자녀가 없어 유급 가족돌봄휴가를 쓸 수 없습니다."); return; }
+      if (t.type==="장기재직휴가" && !longStats().grant) { alert("근속 10년 이상부터 장기재직휴가를 쓸 수 있어요."); return; }
+      var a = pd(st), b = pd(en), days = t.type==="시간차" ? 0 : (parseFloat($("plDays").value)||1);
+      var hours = t.type==="시간차" ? (parseInt($("plT2").value) - parseInt($("plT1").value)) : 0;
+      var rg = frange(a,b), d = n(days)+"일", line;
+      var kid = D.settings.children[0], tgt = kid ? kid.name+", "+kid.birth+", "+kid.rel : "";
+      switch (t.type) {
+        case "시간차": line = "시간차 "+fd(a)+" "+$("plT1").value+"~"+$("plT2").value+" "+n(hours)+"시간"; break;
+        case "교육": line = rg+" "+d+" 교육 - "+t.sub; break;
+        case "가족돌봄휴가": line = rg+" "+d+" 가족돌봄휴가 "+(t.paid?"유급":"무급")+(tgt ? ", 돌봄 대상 : "+tgt : ""); break;
+        case "장기재직휴가": line = rg+" "+d+" 장기재직휴가("+longTierText(longStats().tier)+")"; break;
+        default: line = rg+" "+d+" "+t.label;
+      }
+      var r = { id: uid(), kind:"휴가원", type:t.type, start:st, end:en, days:days, hours:hours, paid: t.type==="가족돌봄휴가" && !!t.paid,
+        sub: t.type==="교육" ? t.sub : (t.type==="장기재직휴가" ? longStats().tier : ""), line:line, memo:$("plMemo").value.trim(),
+        target:D.settings.name, targetNo:D.settings.no, method:"직접 입력", sentAt:stamp(), subject:"", body:"" };
+      D.records.push(r); delete D.fresh; save(); closeSheet();
+      selDay = st; calY = a.getFullYear(); calM = a.getMonth();
+      refresh(); toast("올해 휴가 목록에 넣었어요");
+      return;
+    }
     var p = { id: uid(), typeIdx: +$("plType").value, label: t.label, start: st, end: en, memo: $("plMemo").value.trim() };
     if (t.type==="시간차") { p.t1 = $("plT1").value; p.t2 = $("plT2").value; }
     D.plans = D.plans || []; D.plans.push(p); save(); closeSheet();
@@ -731,7 +764,8 @@ function renderPlans(){
 }
 function writeFromPlan(id){
   var p = (D.plans||[]).filter(function(x){return x.id===id;})[0]; if (!p) return;
-  go("leave"); $("lType").value = p.typeIdx; updateVis();
+  var ti = TYPES.map(function(t){ return t.label; }).indexOf(p.label); if (ti < 0) ti = TYPES.map(function(t){ return t.type; }).indexOf("연차");
+  go("leave"); $("lType").value = ti; updateVis();
   $("lStart").value = p.start; $("lEnd").value = p.end;
   autoDays(pd(p.start), pd(p.end), $("lDays"), curType()==="병가");
   if (p.t1) { $("lT1").value = p.t1; $("lT2").value = p.t2; var hh = (parseInt(p.t2)-parseInt(p.t1)); if (hh>0) $("lHours").value = hh; }
@@ -842,29 +876,29 @@ function longStats(){
   }
   return o;
 }
-function renderLong(){
-  var s = D.settings, L = longStats(), sv = svcNow(), h = '<h2>🏅 장기재직휴가</h2>';
+function showLong(){
+  var L = longStats(), sv = svcNow(), h = '<h3>🏅 장기재직휴가</h3>';
   h += '<div class="hint">근속 10년 이상 20년 미만은 <b>5일</b>, 20년 이상은 <b>7일</b>이 <b>한 번</b> 주어져요(매년 아님). 일반 휴가처럼 하루씩 나눠 쓸 수 있어요.</div>';
-  if (!sv) { h += '<div class="warnbox">설정에서 입사일을 먼저 입력해 주세요.</div><button class="btn sub" id="lgSet">설정으로 가기</button>'; $("longCard").innerHTML = h; $("lgSet").onclick = function(){ go("set"); }; return; }
+  if (!sv) { h += '<div class="warnbox">설정에서 입사일을 먼저 입력해 주세요.</div><button class="btn sub" id="lgSet">설정으로 가기</button><button class="btn ghost" id="lgClose">닫기</button>'; openSheet(h); $("lgSet").onclick = function(){ closeSheet(); go("set"); }; $("lgClose").onclick = closeSheet; return; }
   var hd = sv.hire, ten = new Date(hd); ten.setFullYear(hd.getFullYear()+10); var tw = new Date(hd); tw.setFullYear(hd.getFullYear()+20);
   h += '<div class="kv" style="margin-top:10px">입사일 <b>'+ymd(hd)+'</b> · 오늘 기준 근속 <b>'+L.years+'년</b></div>';
   if (!L.grant) {
     h += '<div class="doc">아직 대상이 아니에요. <b>'+ymd(ten)+'</b>(근속 10년)부터 5일이 생겨요.</div>';
   } else {
     var pct = Math.max(0, Math.min(100, L.used / L.grant * 100));
-    h += '<div style="margin-top:12px" class="t">남은 장기재직휴가 ('+L.tier+' 구간)</div><div class="lgbig">'+n(L.left)+'일 <span style="font-size:16px;color:var(--mu);font-weight:500">/ '+n(L.grant)+'일</span></div>';
-    h += '<div class="bar"><i style="width:'+pct+'%"></i></div><div class="hint">'+n(L.used)+'일 사용</div>';
-    if (L.tier==="10년") h += '<div class="doc">🎯 <b>'+ymd(tw)+'</b>(근속 20년)이 되면 20년 구간 <b>7일</b>이 새로 생겨요.</div>';
-    h += '<button class="btn" id="lgApply">장기재직휴가 신청하기</button>';
-    h += '<label class="f">이 앱을 쓰기 전에 이미 쓴 일수 ('+L.tier+' 구간)</label><div class="row"><input type="number" step="0.5" id="lgPrev" value="'+(L.prev||0)+'"><button class="btn sub sm" id="lgSave">저장</button></div>';
-    h += '<label class="f">부여 일수 (병원 기준이 다르면 고치세요)</label><div class="row"><input type="number" step="0.5" id="lgGrant" value="'+L.grant+'"><span></span></div>';
+    h += '<div style="margin-top:12px" class="hint">남은 장기재직휴가 ('+longTierText(L.tier)+')</div><div class="lgbig">'+n(L.left)+'일 <span style="font-size:16px;color:var(--mu);font-weight:500">/ '+n(L.grant)+'일</span></div>';
+    h += '<div class="bar"><i style="width:'+pct+'%"></i></div><div class="hint">'+n(L.used)+'일 사용'+(L.prev ? ' (이 앱 쓰기 전 '+n(L.prev)+'일 포함)' : '')+' · 이미 쓴 일수는 <b>설정</b>에서 고쳐요</div>';
+    if (L.tier==="10년") h += '<div class="doc">🎯 <b>'+ymd(tw)+'</b>(근속 20년)이 되면 20년 이상 구간 <b>7일</b>이 새로 생겨요.</div>';
     var list = D.records.filter(function(r){ return r.type==="장기재직휴가" && (r.sub||"")===L.tier; }).sort(function(a,b){return a.start<b.start?1:-1;});
     h += '<label class="f">사용 내역</label><ul class="hist">'+(list.length ? list.map(function(r){ return '<li>'+esc(r.line)+'<div class="m">'+esc(r.method||"")+' · '+esc(r.sentAt||"")+'</div></li>'; }).join("") : '<li class="hint">아직 사용 내역이 없어요.</li>')+'</ul>';
+    h += '<button class="btn" id="lgApply">장기재직휴가 신청하기</button>';
   }
-  $("longCard").innerHTML = h;
-  if ($("lgApply")) $("lgApply").onclick = function(){ go("leave"); $("lType").value = TYPES.map(function(t){return t.type;}).indexOf("장기재직휴가"); updateVis(); updateLine(); };
-  if ($("lgSave")) $("lgSave").onclick = function(){ s.long = s.long || {}; s.long[L.tier] = { prev: parseFloat($("lgPrev").value)||0, grant: parseFloat($("lgGrant").value)||0 }; save(); renderLong(); renderSummary(); toast("저장했습니다"); };
+  h += '<button class="btn ghost" id="lgClose">닫기</button>';
+  openSheet(h);
+  if ($("lgApply")) $("lgApply").onclick = function(){ closeSheet(); go("leave"); $("lType").value = TYPES.map(function(t){return t.type;}).indexOf("장기재직휴가"); updateVis(); updateLine(); };
+  $("lgClose").onclick = closeSheet;
 }
+function longTierText(tier){ return tier==="20년" ? "20년이상" : "10년이상 20년미만"; }
 
 // ───── 근태 안내 (핵의학과 근태 관련 안내문 2026.01) ─────
 function showGuide(focus){
@@ -1022,7 +1056,6 @@ function go(v){
   $("summary").classList.toggle("hide", v==="set");
   if (v==="set") renderSettings();
   if (v==="hist") renderHist();
-  if (v==="long") renderLong();
   window.scrollTo(0,0);
 }
 function refresh(){ renderSummary(); renderHist(); updateLine(); updateSick(); }
