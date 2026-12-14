@@ -163,7 +163,7 @@ nav button{font-size:11px}
         <label class="f">직원</label>
         <div class="row"><input id="sName" list="staffList" placeholder="이름"><input id="sNo" placeholder="사번" autocapitalize="characters"></div>
         <datalist id="staffList"></datalist>
-        <label class="hint" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="sCc" style="width:auto"> 해당 직원도 참조</label>
+        <div class="hint" style="margin-top:6px">대리 제출은 본인 대신 <b>해당 직원(사번@snuh.org)</b>이 참조로 들어가요.</div>
       </div>
       <div class="row">
         <div><label class="f">날짜</label><input type="date" id="sStart"></div>
@@ -277,6 +277,8 @@ nav button{font-size:11px}
 (function(){
 "use strict";
 var KEY = "leaveHelper.v1";
+// 기본 받는 사람·참조 (핵의학과 근태 담당)
+var DEF_TO = { name:"고채원 선생님", mail:"53791@snuh.org" }, DEF_CC = { name:"임정진 기사장님", mail:"20690@snuh.org" };
 var SP = ["교육연수","유급 가족돌봄","필수교육","방사선종사자교육","보수교육","건강검진","헌혈휴가"];
 var SP_SHORT = ["교육연수","가족돌봄(유급)","필수교육","방사선종사자","보수교육","건강검진","헌혈"];
 var SP_DEF = [4,3,3,1,1,1,1];
@@ -314,10 +316,13 @@ function load(){
   s.children = s.children || []; s.staff = s.staff || []; s.years = s.years || {};
   if (!s.hpd) s.hpd = 8;
   if (s.blood === undefined) s.blood = true;
+  // 받는 사람·참조가 비어 있으면 기본값으로 채움
+  if (!s.to) { s.to = DEF_TO.mail; s.toName = s.toName || DEF_TO.name; }
+  if (!s.cc) { s.cc = DEF_CC.mail; s.ccName = s.ccName || DEF_CC.name; }
 }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(D)); } catch(e){ alert("저장하지 못했습니다. (브라우저의 개인정보 보호 모드에서는 저장이 안 될 수 있어요)"); } }
 function defaults(){
-  var s = { blood:true, name:"", no:"", hire:"", myMail:"", toName:"", to:"", ccName:"", cc:"", hpd:8, children:[], staff:[], years:{} };
+  var s = { blood:true, name:"", no:"", hire:"", myMail:"", toName:DEF_TO.name, to:DEF_TO.mail, ccName:DEF_CC.name, cc:DEF_CC.mail, hpd:8, children:[], staff:[], years:{} };
   // 공유 링크(#to=...&cc=...)로 받은 기본값
   try {
     var h = new URLSearchParams(location.hash.replace(/^#/, ""));
@@ -557,7 +562,8 @@ function preview(o){
   var s = D.settings;
   var to = addrList(s.to), cc = addrList(s.cc);
   addrList(s.cc2).forEach(function(a){ if (cc.indexOf(a)<0) cc.push(a); });
-  addrList(s.myMail).forEach(function(a){ if (cc.indexOf(a)<0) cc.push(a); });
+  var selfCc = o.proxyCc ? o.proxyCc : addrList(s.myMail);
+  selfCc.forEach(function(a){ if (cc.indexOf(a)<0) cc.push(a); });
   (o.extraCc||[]).forEach(function(a){ if (cc.indexOf(a)<0) cc.push(a); });
   if (!to.length) { alert("받는 사람 메일이 없습니다. 설정에서 입력하세요."); go("set"); return; }
   var proofLater = null;
@@ -565,7 +571,7 @@ function preview(o){
     '<div class="kv">받는 사람 <b>'+esc((s.toName?s.toName+" ":"")+to.join(", "))+'</b></div>'+
     '<div class="kv">참조 <b>'+esc((s.ccName?s.ccName+" ":"")+addrList(s.cc).join(", "))+'</b></div>'+
     (addrList(s.cc2).length ? '<div class="kv">추가 참조 <b>'+esc((s.cc2Name?s.cc2Name+" ":"")+addrList(s.cc2).join(", "))+'</b></div>' : '')+
-    '<div class="kv">참조(본인) <b>'+esc(addrList(s.myMail).join(", "))+'</b></div>';
+    (o.proxyCc ? '<div class="kv">참조(대상 직원) <b>'+esc((o.proxyName? o.proxyName+" " : "")+o.proxyCc.join(", "))+'</b></div>' : '<div class="kv">참조(본인) <b>'+esc(addrList(s.myMail).join(", "))+'</b></div>');
   if (o.needProof) h += '<label class="f">증빙서류 ('+esc(o.proofWhat)+')</label><div class="seg" id="pSeg"><button data-v="att">메일 앱에서 첨부할게요</button><button data-v="later">추후 제출</button></div><div class="hint" id="pHint">하나를 선택하세요. 추후 제출이면 "증빙서류는 추후 제출하겠습니다" 문구가 들어갑니다.</div>';
   h += '<label class="f">제목</label><input id="pSubj" value="'+esc(o.subject)+'">'+
     '<label class="f">본문 (고쳐도 됩니다)</label><textarea id="pBody" rows="11"></textarea>'+
@@ -630,7 +636,7 @@ function finishSick(onlyRecord){
   if (px) { var st = s.staff.filter(function(x){return x.name===name;})[0]; if (!st) { s.staff.push({name:name,no:no}); save(); fillStaff(); } }
   var subj = (px ? "병가원 대리 제출_" : "병가원 제출_")+frange(pd(it.start), pd(it.end))+"_"+n(it.days)+"일_"+name;
   var body = function(later){ return (px ? "안녕하세요 병가원 대리 제출합니다.\n\n" : "안녕하세요 병가원 제출합니다.\n\n")+"이름 : "+name+"\n사번 : "+no+"\n근태명 : "+it.line+"\n"+(later ? "\n진단서는 추후 제출하겠습니다.\n" : "")+"\n\n"+s.name+" 드림."; };
-  preview({ subject: subj, bodyFn: body, needProof: it.days >= 5, proofWhat: "진단서 · "+(it.days<=14 ? "2차 기관 이상" : "본원 또는 2차+의무장 서명"), extraCc: (px && $("sCc").checked) ? [no+"@snuh.org"] : [],
+  preview({ subject: subj, bodyFn: body, needProof: it.days >= 5, proofWhat: "진단서 · "+(it.days<=14 ? "2차 기관 이상" : "본원 또는 2차+의무장 서명"), proxyCc: px ? [no+"@snuh.org"] : null, proxyName: px ? name : "",
     onSaved: function(subject, text, method, later){ saveRecords([it], subject, text, method, false); } });
 }
 function fillStaff(){ $("staffList").innerHTML = D.settings.staff.map(function(x){ return '<option value="'+esc(x.name)+'">'+esc(x.no)+'</option>'; }).join(""); }
