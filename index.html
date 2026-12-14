@@ -119,7 +119,6 @@ nav button{font-size:11px}
 
   <!-- 휴가원 -->
   <section id="v-leave" class="view">
-    <div id="planBanner" class="banner hide"></div>
     <div class="card">
       <h2>휴가원 쓰기</h2>
       <label class="f">근태 종류</label>
@@ -693,42 +692,36 @@ function renderCal(){
 
 // ───── 예정 휴가 ─────
 function planSheet(day){
-  var h = '<h3>📌 예정 휴가 넣기</h3><div class="hint">달력에 표시되고, 휴대폰 캘린더에 1주일 전·3일 전 알림을 넣을 수 있어요.</div>'+
+  var h = '<h3>📌 예정 휴가 넣기</h3><div class="hint">앱 달력에 표시돼요. 저장한 뒤 예정된 휴가 목록에서 <b>캘린더 열기</b>로 휴대폰 캘린더에도 넣을 수 있어요.</div>'+
     '<label class="f">종류</label><select id="plType">'+TYPES.map(function(t,i){ return '<option value="'+i+'"'+(t.type==="연차"?' selected':'')+'>'+t.label+'</option>'; }).join("")+'</select>'+
     '<div class="row"><div><label class="f">시작</label><input type="date" id="plS" value="'+day+'"></div><div><label class="f">끝</label><input type="date" id="plE" value="'+day+'"></div></div>'+
     '<label class="f">메모</label><input id="plMemo" placeholder="예: 강원도 여행">'+
-    '<label class="f">저장하면서 캘린더에도 넣기</label><div class="seg" id="plCal"><button data-v="g" class="on">구글 캘린더</button><button data-v="i">아이폰 캘린더</button><button data-v="n">안 함</button></div>'+
-    '<div class="hint" id="plCalHint">구글 캘린더 저장 화면이 열려요. 캘린더를 고르고 저장을 누르세요 (하루종일 일정).</div>'+
+
     '<button class="btn" id="plSave">저장</button><button class="btn ghost" id="plCancel">취소</button>';
   openSheet(h);
   $("plS").onchange = function(){ if ($("plE").value < this.value) $("plE").value = this.value; };
   $("plCancel").onclick = closeSheet;
-  var calMode = "g";
-  $("plCal").addEventListener("click", function(e){ var b = e.target.closest("button"); if (!b) return; [].forEach.call(this.children, function(x){ x.classList.toggle("on", x===b); }); calMode = b.dataset.v;
-    $("plCalHint").textContent = calMode==="g" ? "구글 캘린더 저장 화면이 열려요. 캘린더를 고르고 저장을 누르세요 (하루종일 일정)." : calMode==="i" ? "아이폰 캘린더 추가 화면이 열려요. 7일 전·3일 전 오전 9시 알림이 함께 들어가요." : "앱 달력에만 표시돼요."; });
   $("plSave").onclick = function(){
     var t = TYPES[+$("plType").value], st = $("plS").value, en = $("plE").value < st ? st : $("plE").value;
     var p = { id: uid(), typeIdx: +$("plType").value, label: t.label, start: st, end: en, memo: $("plMemo").value.trim() };
     D.plans = D.plans || []; D.plans.push(p); save(); closeSheet();
-    if (calMode==="g") gcalFor(p); else if (calMode==="i") icsFor(p);
     selDay = st; var dd = pd(st); calY = dd.getFullYear(); calM = dd.getMonth();
-    refresh(); toast("예정 휴가를 넣었어요");
+    refresh(); toast("예정 휴가를 넣었어요. 목록에서 캘린더 열기를 누를 수 있어요");
   };
 }
 function dLeft(p){ var t = new Date(today.getFullYear(), today.getMonth(), today.getDate()); return Math.round((pd(p.start) - t)/864e5); }
 function renderPlans(){
   var ps = (D.plans||[]).filter(function(p){ return p.end >= ymd(today); }).sort(function(a,b){ return a.start<b.start?-1:1; });
   var h = '<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">📌 예정된 휴가</h2><button class="btn sub sm" id="plNew">＋ 추가</button></div>';
-  if (!ps.length) h += '<div class="hint" style="margin-top:8px">달력에서 날짜를 누르거나 ＋추가로 넣어두면, 1주일 전에 휴가원 보낼 때라고 알려드려요.</div>';
+  if (!ps.length) h += '<div class="hint" style="margin-top:8px">달력에서 날짜를 누르거나 ＋추가로 넣어두면 달력에 표시되고, 휴대폰 캘린더에도 넣을 수 있어요.</div>';
   ps.forEach(function(p){
     var dl = dLeft(p);
     h += '<div class="plan"><b>'+frange(pd(p.start), pd(p.end))+'</b> '+esc(p.label)+'<span class="dday">'+(dl>0?'D-'+dl:(dl===0?'오늘':'진행 중'))+'</span>'+(p.memo?'<div class="hint">'+esc(p.memo)+'</div>':'')+
-      '<div class="acts"><button class="btn sm" data-pw="'+p.id+'">휴가원 쓰기</button><button class="btn sub sm" data-pg="'+p.id+'">구글 캘린더</button><button class="btn sub sm" data-pa="'+p.id+'">아이폰 캘린더</button><button class="btn sub sm" data-pd="'+p.id+'" style="color:var(--warn)">삭제</button></div></div>';
+      '<div class="acts"><button class="btn sm" data-pw="'+p.id+'">휴가원 쓰기</button><button class="btn sub sm" data-pa="'+p.id+'">📅 캘린더 열기</button><button class="btn sub sm" data-pd="'+p.id+'" style="color:var(--warn)">삭제</button></div></div>';
   });
   $("planCard").innerHTML = h;
   $("plNew").onclick = function(){ planSheet(selDay || ymd(today)); };
   [].forEach.call($("planCard").querySelectorAll("[data-pw]"), function(b){ b.onclick = function(){ writeFromPlan(b.dataset.pw); }; });
-  [].forEach.call($("planCard").querySelectorAll("[data-pg]"), function(b){ b.onclick = function(){ gcalFor(D.plans.filter(function(x){return x.id===b.dataset.pg;})[0]); }; });
   [].forEach.call($("planCard").querySelectorAll("[data-pa]"), function(b){ b.onclick = function(){ icsFor(D.plans.filter(function(x){return x.id===b.dataset.pa;})[0]); }; });
   [].forEach.call($("planCard").querySelectorAll("[data-pd]"), function(b){ b.onclick = function(){ if (!confirm("이 예정 휴가를 지울까요? (휴대폰 캘린더에 넣은 일정은 캘린더에서 따로 지워주세요)")) return; D.plans = D.plans.filter(function(x){return x.id!==b.dataset.pd;}); save(); refresh(); }; });
 }
@@ -747,7 +740,7 @@ function gcalFor(p){
   var url = "https://calendar.google.com/calendar/render?action=TEMPLATE" +
     "&text=" + encodeURIComponent("휴가 - "+p.label+(p.memo ? " ("+p.memo+")" : "")) +
     "&dates=" + z(p.start) + "/" + z(ymd(e)) +
-    "&details=" + encodeURIComponent("휴가원 도우미에서 휴가원을 보내세요 (최소 3일 전 제출)");
+    "";
   var a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener";
   document.body.appendChild(a); a.click(); a.remove();
   toast("구글 캘린더에서 캘린더를 고르고 저장하세요");
@@ -755,28 +748,32 @@ function gcalFor(p){
 function icsFor(p){
   if (!p) return;
   var z = function(d){ return d.replace(/-/g,""); }, e = pd(p.end); e.setDate(e.getDate()+1);
-  var now = new Date(), stamp2 = now.getUTCFullYear()+("0"+(now.getUTCMonth()+1)).slice(-2)+("0"+now.getUTCDate()).slice(-2)+"T"+("0"+now.getUTCHours()).slice(-2)+("0"+now.getUTCMinutes()).slice(-2)+"00Z";
+  var now = new Date(), st2 = now.getUTCFullYear()+("0"+(now.getUTCMonth()+1)).slice(-2)+("0"+now.getUTCDate()).slice(-2)+"T"+("0"+now.getUTCHours()).slice(-2)+("0"+now.getUTCMinutes()).slice(-2)+"00Z";
   var title = "휴가 - "+p.label+(p.memo ? " ("+p.memo+")" : "");
-  var ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//leave-helper//KO","CALSCALE:GREGORIAN","BEGIN:VEVENT",
-    "UID:"+p.id+"@leave-helper","DTSTAMP:"+stamp2,"DTSTART;VALUE=DATE:"+z(p.start),"DTEND;VALUE=DATE:"+z(ymd(e)),
-    "SUMMARY:"+title,"DESCRIPTION:휴가원 도우미에서 휴가원을 보내세요 (최소 3일 전 제출)",
-    "BEGIN:VALARM","TRIGGER:-P6DT15H","ACTION:DISPLAY","DESCRIPTION:1주일 뒤 "+p.label+" - 휴가원 보내기","END:VALARM",
-    "BEGIN:VALARM","TRIGGER:-P2DT15H","ACTION:DISPLAY","DESCRIPTION:휴가원 제출 마감(3일 전) - "+p.label,"END:VALARM",
-    "END:VEVENT","END:VCALENDAR"].join("\r\n");
-  var a = document.createElement("a");
-  a.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
-  a.download = "휴가_"+p.start+".ics";
-  document.body.appendChild(a); a.click(); a.remove();
-  toast("캘린더 추가 화면이 열리면 '추가'를 눌러주세요");
-}
-function renderBanner(){
-  var el = $("planBanner"); if (!el) return;
-  var due = (D.plans||[]).filter(function(p){ var dl = dLeft(p); return dl >= 0 && dl <= 7; }).sort(function(a,b){ return a.start<b.start?-1:1; })[0];
-  if (!due) { el.innerHTML = ""; el.classList.add("hide"); return; }
-  var dl = dLeft(due);
-  el.classList.remove("hide");
-  el.innerHTML = '<b>📌 휴가원 보낼 때예요 '+(dl===0?'(오늘)':'(D-'+dl+')')+'</b>'+frange(pd(due.start), pd(due.end))+' '+esc(due.label)+(due.memo?' · '+esc(due.memo):'')+(dl<3?'<div class="hint" style="color:#9a3412">3일 전 제출 기준이 지났어요. 빨리 보내 주세요.</div>':'')+'<button class="btn" id="bnWrite">휴가원 쓰기</button>';
-  $("bnWrite").onclick = function(){ writeFromPlan(due.id); };
+  var ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//leave-helper//KO","CALSCALE:GREGORIAN","METHOD:PUBLISH","BEGIN:VEVENT",
+    "UID:"+p.id+"@leave-helper","DTSTAMP:"+st2,"DTSTART;VALUE=DATE:"+z(p.start),"DTEND;VALUE=DATE:"+z(ymd(e)),
+    "SUMMARY:"+title,"TRANSP:TRANSPARENT","END:VEVENT","END:VCALENDAR"].join("\r\n");
+  var blob = new Blob([ics], {type:"text/calendar;charset=utf-8"}), url = URL.createObjectURL(blob);
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+  var android = /Android/i.test(navigator.userAgent);
+  if (android) {
+    // 안드로이드: 기본 캘린더 앱의 '일정 추가' 화면을 바로 엶 (하루종일)
+    var bt = Date.UTC(+p.start.slice(0,4), +p.start.slice(5,7)-1, +p.start.slice(8,10)), et = Date.UTC(e.getFullYear(), e.getMonth(), e.getDate());
+    var fb = "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(title)+"&dates="+z(p.start)+"/"+z(ymd(e));
+    location.href = "intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.item/event;S.title="+encodeURIComponent(title)+
+      ";B.allDay=true;l.beginTime="+bt+";l.endTime="+et+";S.browser_fallback_url="+encodeURIComponent(fb)+";end";
+    toast("캘린더 앱에서 저장을 누르세요");
+    return;
+  }
+  if (ios) { var du = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics); var w = window.open(du, "_blank"); if (!w) location.href = du; }
+  else { var a = document.createElement("a"); a.href = url; a.download = "휴가_"+p.start+".ics"; document.body.appendChild(a); a.click(); a.remove(); }
+  setTimeout(function(){
+    openSheet('<h3>📅 캘린더 열기</h3><div class="hint">휴대폰 기본 캘린더의 일정 추가 화면에서 <b>추가</b>를 누르세요. </div>'+
+      '<div class="doc">화면이 안 열렸다면: 홈 화면 앱에서는 막히는 경우가 있어요. 사파리(또는 크롬)에서 앱을 열고 다시 눌러 주세요.</div>'+
+      '<button class="btn sub" id="icsG">구글 캘린더로 열기</button><button class="btn ghost" id="icsClose">닫기</button>');
+    $("icsG").onclick = function(){ gcalFor(p); };
+    $("icsClose").onclick = closeSheet;
+  }, 400);
 }
 function showRecord(id){
   var r = D.records.filter(function(x){return x.id===id;})[0]; if (!r) return;
@@ -1027,7 +1024,7 @@ function go(v){
   if (v==="long") renderLong();
   window.scrollTo(0,0);
 }
-function refresh(){ renderSummary(); renderHist(); renderBanner(); updateLine(); updateSick(); }
+function refresh(){ renderSummary(); renderHist(); updateLine(); updateSick(); }
 function fillYears(){
   var ys = {}; ys[today.getFullYear()] = 1; ys[today.getFullYear()+1] = 1;
   D.records.forEach(function(r){ ys[pd(r.start).getFullYear()] = 1; });
