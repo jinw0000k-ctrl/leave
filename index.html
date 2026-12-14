@@ -765,12 +765,26 @@ function icsFor(p){
     toast("캘린더 앱에서 저장을 누르세요");
     return;
   }
-  if (ios) { var du = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics); var w = window.open(du, "_blank"); if (!w) location.href = du; }
-  else { var a = document.createElement("a"); a.href = url; a.download = "휴가_"+p.start+".ics"; document.body.appendChild(a); a.click(); a.remove(); }
+  if (ios) {
+    // 아이폰: 사파리가 앱이 만든 파일 주소를 막아서, 되는 방법을 고를 수 있게 함
+    var file = new File([ics], "휴가_"+p.start+".ics", {type:"text/calendar"});
+    var t0 = pd(p.start), sec = Math.round((t0.getTime() - new Date(2001,0,1).getTime())/1000);
+    openSheet('<h3>📅 캘린더 열기</h3><div class="hint">'+esc(frange(pd(p.start), pd(p.end)))+' · '+esc(title)+'<br>아래 방법 중 되는 걸 눌러 주세요.</div>'+
+      '<button class="btn" id="i1">① 캘린더 파일 받기</button><div class="hint">받은 뒤 화면 위·아래의 파일을 누르면 캘린더에 추가할 수 있어요.</div>'+
+      (navigator.canShare && navigator.canShare({files:[file]}) ? '<button class="btn sub" id="i2">② 공유 메뉴로 캘린더에 추가</button>' : '')+
+      '<button class="btn sub" id="i3">③ 아이폰 캘린더 앱 열기 (그 날짜로 이동)</button><div class="hint">제목을 복사해 둘게요. 캘린더에서 ＋를 눌러 붙여넣고 하루종일을 켜 주세요.</div>'+
+      '<button class="btn sub" id="i4">④ 구글 캘린더로 열기</button>'+
+      '<button class="btn ghost" id="iC">닫기</button>');
+    $("i1").onclick = function(){ var a = document.createElement("a"); a.href = url; a.download = "휴가_"+p.start+".ics"; document.body.appendChild(a); a.click(); a.remove(); };
+    if ($("i2")) $("i2").onclick = function(){ navigator.share({files:[file], title:title}).catch(function(){}); };
+    $("i3").onclick = function(){ copy(title, function(){}); location.href = "calshow:" + sec; };
+    $("i4").onclick = function(){ gcalFor(p); };
+    $("iC").onclick = closeSheet;
+    return;
+  }
+  var a = document.createElement("a"); a.href = url; a.download = "휴가_"+p.start+".ics"; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){
-    openSheet('<h3>📅 캘린더 열기</h3><div class="hint">휴대폰 기본 캘린더의 일정 추가 화면에서 <b>추가</b>를 누르세요. </div>'+
-      '<div class="doc">화면이 안 열렸다면: 홈 화면 앱에서는 막히는 경우가 있어요. 사파리(또는 크롬)에서 앱을 열고 다시 눌러 주세요.</div>'+
-      '<button class="btn sub" id="icsG">구글 캘린더로 열기</button><button class="btn ghost" id="icsClose">닫기</button>');
+    openSheet('<h3>📅 캘린더 열기</h3><div class="hint">내려받은 캘린더 파일을 열어 추가하세요.</div><button class="btn sub" id="icsG">구글 캘린더로 열기</button><button class="btn ghost" id="icsClose">닫기</button>');
     $("icsG").onclick = function(){ gcalFor(p); };
     $("icsClose").onclick = closeSheet;
   }, 400);
