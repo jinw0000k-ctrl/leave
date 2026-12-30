@@ -26,6 +26,8 @@ main{padding:12px 12px calc(84px + env(safe-area-inset-bottom));max-width:640px;
 .chip b{margin-left:4px}.chip.zero{color:#9ca3af}.chip.neg{color:var(--warn)}
 .card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
 .card h2{font-size:16px;margin:0 0 10px}
+.big.an{background:#dcebfc}.big.sp{background:#d8f1e4}
+.card.lv{background:#eef4fe;border:1px solid #d3e2f8}.card.sk{background:#fff6f6;border:1px solid #fadede}
 label.f{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
 input,select,textarea{width:100%;font-size:16px;padding:10px;border:1px solid var(--ln);border-radius:10px;background:#fff;color:var(--tx);font-family:inherit}
 textarea{resize:vertical}
@@ -55,6 +57,7 @@ nav button.on{color:var(--ac);font-weight:700}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:10;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 .sheet h3{margin:0 0 8px;font-size:17px}
+.man ol{margin:6px 0 10px;padding-left:20px}.man li{margin:0 0 9px;font-size:14px;line-height:1.5}.man li b{color:var(--ac)}
 .kv{font-size:13px;color:var(--mu);margin:2px 0}.kv b{color:var(--tx);font-weight:600}
 .grid3{display:grid;grid-template-columns:1fr 70px 70px;gap:6px;align-items:center;font-size:14px}
 .grid3 input{padding:8px;text-align:right}
@@ -113,13 +116,13 @@ nav button{font-size:11px}
 </style>
 </head>
 <body>
-<header><h1>휴가원 도우미</h1><select id="yearSel" aria-label="조회 연도"></select></header>
+<header><div style="display:flex;align-items:center;gap:8px"><h1>휴가원 도우미</h1><button id="manBtn" style="font-size:11px;padding:3px 8px;border-radius:10px;border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.15);color:#fff">설명서 보기</button></div><select id="yearSel" aria-label="조회 연도"></select></header>
 <main>
   <section id="summary"></section>
 
   <!-- 휴가원 -->
   <section id="v-leave" class="view">
-    <div class="card">
+    <div class="card lv">
       <h2>휴가원 쓰기</h2>
       <label class="f">근태 종류</label>
       <select id="lType"></select>
@@ -155,7 +158,8 @@ nav button{font-size:11px}
 
   <!-- 병가원 -->
   <section id="v-sick" class="view hide">
-    <div class="card">
+    <div class="card sk">
+      <button class="btn ghost" id="sBack" style="margin:0 0 6px;padding:4px 0;text-align:left;width:auto">‹ 휴가원으로</button>
       <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">병가원</h2><button class="btn sub sm" id="sGuide">📋 병가 안내</button></div>
       <div style="height:10px"></div>
       <div class="seg" id="sSeg"><button data-v="self" class="on">본인 병가원</button><button data-v="proxy">직원 대리 제출</button></div>
@@ -269,8 +273,7 @@ nav button{font-size:11px}
 
 <nav>
   <button data-v="leave" class="on"><span class="i">📝</span>휴가원</button>
-  <button data-v="sick"><span class="i">🤒</span>병가원</button>
-  <button data-v="hist"><span class="i">📋</span>내역</button>
+  <button data-v="hist"><span class="i">📒</span>나의 휴가 일지</button>
   <button data-v="set"><span class="i">⚙️</span>설정</button>
 </nav>
 
@@ -306,7 +309,8 @@ var WD = "일월화수목금토";
 var $ = function(id){ return document.getElementById(id); };
 var today = new Date();
 // 12월에는 다음 해 휴가를 주로 신청하므로 다음 해를 첫 화면으로
-var viewYear = today.getMonth() === 11 ? today.getFullYear() + 1 : today.getFullYear();
+function defYear(d){ return d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(); }
+var viewYear = defYear(today);
 var pending = [];
 var D;
 
@@ -411,24 +415,27 @@ function stats(year){
 function renderSummary(){
   var st = stats(viewYear), s = D.settings, h = "";
   h += '<div class="sum">';
-  h += '<div class="big"><div class="t">남은 연차</div><div class="v" style="color:'+(st.remain<0?'var(--warn)':'var(--ac)')+'">'+daysHours(st.remain,s.hpd)+'</div><div class="s">총 '+n(st.total)+'일 · 연차 '+n(st.annual)+'일 + 시간차 '+n(st.hours)+'시간 사용</div></div>';
+  h += '<div class="big an"><div class="t">남은 연차</div><div class="v" style="color:'+(st.remain<0?'var(--warn)':'var(--ac)')+'">'+daysHours(st.remain,s.hpd)+'</div><div class="s">총 '+n(st.total)+'일 · 연차 '+n(st.annual)+'일 + 시간차 '+n(st.hours)+'시간 사용</div></div>';
   var left = st.spTotal - st.spUsed;
-  h += '<div class="big"><div class="t">남은 특별휴가</div><div class="v" style="color:'+(left<0?'var(--warn)':'var(--ok)')+'">'+n(left)+'일</div><div class="s">총 '+n(st.spTotal)+'일 · 병가 '+n(st.sick)+'일'+(st.proof?' · <b style="color:var(--or)">증빙 미제출 '+st.proof+'</b>':'')+'</div></div>';
+  h += '<div class="big sp"><div class="t">남은 특별휴가</div><div class="v" style="color:'+(left<0?'var(--warn)':'var(--ok)')+'">'+n(left)+'일</div><div class="s">총 '+n(st.spTotal)+'일 · 병가 '+n(st.sick)+'일'+(st.proof?' · <b style="color:var(--or)">증빙 미제출 '+st.proof+'</b>':'')+'</div></div>';
   h += '</div><div class="chips">';
+  // 순서: 교육연수 · 가족돌봄 · 필수교육 · 방사선종사자 · 보수교육 · 건강검진 · (헌혈) · 장기재직 · (보건휴가) · 무급돌봄 · 병가원 쓰기
   for (var i=0;i<SP.length;i++){
     if (i===6 && s.blood===false) continue;
     var l = st.q[i]-st.sp[i];
     h += '<span class="chip'+(l<0?' neg':(l===0?' zero':''))+'">'+SP_SHORT[i]+'<b>'+n(l)+'/'+n(st.q[i])+'</b></span>';
   }
+  var L = longStats(); h += '<button class="chip ev" id="lgBtn" style="background:#eef6ff;color:var(--ac)">🏅 장기재직'+(L.grant ? ' <b>'+n(L.left)+'/'+n(L.grant)+'</b>' : '')+'</button>';
   if (isFemale()) { var ym = (viewYear === today.getFullYear() ? ymd(today).slice(0,7) : viewYear+"-01"), hu = healthUsed(ym); h += '<span class="chip'+(hu?' zero':'')+'" style="background:#fdf2f8">보건휴가 '+(+ym.slice(5))+'월<b>'+n(1-hu)+'/1</b></span>'; }
   h += '<span class="chip'+(st.famUnpaid?'':' zero')+'" style="background:#f3f4f6">무급돌봄<b>'+n(st.famUnpaid)+'일 사용</b></span>';
-  h += '<button class="chip ev" id="evBtn">💐 경조사 안내</button><button class="chip ev" id="gdBtn" style="background:#e8f1fb;color:var(--ac)">📋 근태 안내</button>';
-  var L = longStats(); h += '<button class="chip ev" id="lgBtn" style="background:#eef6ff;color:var(--ac)">🏅 장기재직'+(L.grant ? ' <b>'+n(L.left)+'/'+n(L.grant)+'</b>' : '')+'</button>';
-  h += '</div><div class="hint" style="margin:-6px 2px 10px">특별휴가는 남은 일수/부여 일수 · 무급돌봄은 남은 휴가에서 빼지 않음</div>';
+  h += '<button class="chip ev" id="skBtn" style="background:#fee2e2;color:#b91c1c">🤒 병가원 쓰기</button>';
+  h += '</div><div class="hint" style="margin:-6px 2px 8px">특별휴가는 남은 일수/부여 일수 · 무급돌봄·병가는 남은 휴가에서 빼지 않음</div>';
+  h += '<div class="chips" style="align-items:center"><span class="hint" style="margin-right:2px">안내</span><button class="chip ev" id="evBtn">💐 경조사</button><button class="chip ev" id="gdBtn" style="background:#e8f1fb;color:var(--ac)">📋 근태</button></div>';
   $("summary").innerHTML = h;
   $("evBtn").onclick = showEvents;
   $("gdBtn").onclick = function(){ showGuide(); };
   $("lgBtn").onclick = showLong;
+  $("skBtn").onclick = function(){ go("sick"); };
 }
 
 // ───── 휴가원 ─────
@@ -587,8 +594,9 @@ function preview(o){
   if (o.needProof) h += '<label class="f">증빙서류 ('+esc(o.proofWhat)+')</label><div class="seg" id="pSeg"><button data-v="att">메일 앱에서 첨부할게요</button><button data-v="later">추후 제출</button></div><div class="hint" id="pHint">하나를 선택하세요. 추후 제출이면 "증빙서류는 추후 제출하겠습니다" 문구가 들어갑니다.</div>';
   h += '<label class="f">제목</label><input id="pSubj" value="'+esc(o.subject)+'">'+
     '<label class="f">본문 (고쳐도 됩니다)</label><textarea id="pBody" rows="11"></textarea>'+
-    '<button class="btn" id="pMail">메일 앱으로 보내기</button>'+
-    '<button class="btn sub" id="pCopy">본문 복사 (메일 앱이 안 열릴 때)</button>'+
+    '<div class="hint" style="margin-top:12px">누르면 <b>내역에 먼저 저장</b>돼요. 안 보냈으면 내역에서 지우세요.</div>'+
+    '<button class="btn" id="pMail" style="margin-top:6px">내역에 저장하고 메일 보내기</button>'+
+    '<button class="btn sub" id="pCopy">내역에 저장하고 본문 복사 (메일 앱이 안 열릴 때)</button>'+
     '<button class="btn ghost" id="pCancel">취소</button>';
   openSheet(h);
   var bodyEl = $("pBody"); bodyEl.value = o.bodyFn(false);
@@ -1077,7 +1085,7 @@ function closeSheet(){ $("modal").classList.add("hide"); }
 function go(v){
   [].forEach.call(document.querySelectorAll(".view"), function(x){ x.classList.add("hide"); });
   $("v-"+v).classList.remove("hide");
-  [].forEach.call(document.querySelectorAll("nav button"), function(b){ b.classList.toggle("on", b.dataset.v===v); });
+  [].forEach.call(document.querySelectorAll("nav button"), function(b){ b.classList.toggle("on", b.dataset.v===v || (v==="sick" && b.dataset.v==="leave")); });
   $("summary").classList.toggle("hide", v==="set");
   if (v==="set") renderSettings();
   if (v==="hist") renderHist();
@@ -1085,14 +1093,41 @@ function go(v){
 }
 function refresh(){ renderSummary(); renderHist(); updateLine(); updateSick(); }
 function fillYears(){
-  var ys = {}; ys[today.getFullYear()] = 1; ys[today.getFullYear()+1] = 1;
+  var ys = {}, y0 = today.getFullYear();
+  for (var y = y0 - 1; y <= y0 + 10; y++) ys[y] = 1;
   D.records.forEach(function(r){ ys[pd(r.start).getFullYear()] = 1; });
   Object.keys(D.settings.years).forEach(function(y){ ys[y]=1; });
-  $("yearSel").innerHTML = Object.keys(ys).sort().reverse().map(function(y){ return '<option'+(+y===viewYear?' selected':'')+'>'+y+'</option>'; }).join("");
+  ys[viewYear] = 1;
+  $("yearSel").innerHTML = Object.keys(ys).sort().map(function(y){ return '<option'+(+y===viewYear?' selected':'')+'>'+y+'</option>'; }).join("");
 }
 
 // ───── 시작 ─────
 load();
+function dayCheck(){
+  var now = new Date(); if (ymd(now) === ymd(today)) return;
+  var oldDef = defYear(today); today = now;
+  if (defYear(now) !== oldDef) { viewYear = defYear(now); calY = viewYear; calM = viewYear === now.getFullYear() ? now.getMonth() : 0; selDay = null; fillYears(); }
+  refresh();
+}
+function showManual(first){
+  var h = '<div class="man"><h3>📖 휴가원 도우미 사용법</h3><ol>'
+  + '<li><b>처음 한 번 설정</b> · 이름, 사번, 입사일, 성별, 내 병원 메일을 넣으면 연차 개수가 자동 계산돼요. 자녀 수, 헌혈휴가 사용 여부, 이미 쓴 장기재직휴가도 여기서 넣어요.</li>'
+  + '<li><b>휴가원 보내기</b> · 근태 종류와 날짜를 고르고 <b>내역에 저장하고 메일 보내기</b>를 누르면 받는 사람·참조·본문이 채워진 메일 앱이 열려요. 거기서 보내기만 누르면 끝. 안 보냈으면 일지에서 지우세요.</li>'
+  + '<li><b>남은 휴가 보기</b> · 위쪽 카드에 남은 연차·특별휴가가, 아래 칸에 종류별 남은 일수/부여 일수가 보여요. 날짜가 지난 휴가부터 빠져요.</li>'
+  + '<li><b>병가원</b> · 🤒 병가원 쓰기 버튼으로 본인 병가나 직원 대리 제출을 해요. 대리 제출은 그 직원이 참조로 들어가요.</li>'
+  + '<li><b>나의 휴가 일지</b> · 달력에서 날짜를 누르면 예정 휴가를 넣을 수 있어요. 때가 되면 휴가원 쓰기, 📅 캘린더 열기로 내 달력에도 넣어요. 지난 날짜를 누르면 바로 기록되고, 비고도 적을 수 있어요.</li>'
+  + '<li><b>안내</b> · 💐 경조사, 📋 근태 버튼에 휴가 일수와 필요한 서류가 정리돼 있어요.</li>'
+  + '<li><b>꼭 알아두기</b> · 기록은 이 휴대폰에만 저장돼요. 홈 화면 아이콘을 지우면 기록도 지워지니 설정의 백업을 가끔 해 두세요. 위쪽 연도는 해가 바뀌면 자동으로 넘어가요(12월엔 다음 해).</li>'
+  + '</ol><button class="btn" id="manOk">확인</button>'
+  + (first ? '<button class="btn ghost" id="manNo">다시 열지 않기</button>' : '') + '</div>';
+  openSheet(h);
+  $("manOk").onclick = closeSheet;
+  if (first) $("manNo").onclick = function(){ try { localStorage.setItem("leaveHelper.noManual","1"); } catch(e){} closeSheet(); toast("위쪽 '설명서 보기'로 언제든 다시 볼 수 있어요"); };
+}
+$("manBtn").onclick = function(){ showManual(false); };
+(function(){ var off = false; try { off = localStorage.getItem("leaveHelper.noManual") === "1"; } catch(e){} if (!off) setTimeout(function(){ showManual(true); }, 300); })();
+document.addEventListener("visibilitychange", function(){ if (!document.hidden) dayCheck(); });
+window.addEventListener("focus", dayCheck);
 $("lType").innerHTML = typeOptions();
 fillTimes($("lT1"),"09:00"); fillTimes($("lT2"),"12:00");
 var t0 = ymd(today);
@@ -1122,6 +1157,7 @@ $("sEnd").onchange = function(){ if (this.value < $("sStart").value) this.value 
 ["sDays","sSick","sNo"].forEach(function(id){ $(id).addEventListener("input", updateSick); });
 $("sDone").onclick = function(){ finishSick(false); };
 $("sGuide").onclick = function(){ showGuide("gSick"); };
+$("sBack").onclick = function(){ go("leave"); };
 $("sOnly").onclick = function(){ finishSick(true); };
 
 $("hProxy").onchange = renderHist;
